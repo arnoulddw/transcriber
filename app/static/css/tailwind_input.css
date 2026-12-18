@@ -763,6 +763,30 @@ These are processed by PostCSS with the Tailwind plugin.
 
     .modal-shell {
         @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+        /* Undo the browser's <dialog> box so the shell fills the viewport. */
+        width: auto;
+        height: auto;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        overflow: visible;
+    }
+    /* Header dropdowns opened as native popovers: undo the browser's centred
+       popover box; base_bootstrap.html sets top/right under the button. */
+    .menu-popover {
+        position: absolute;
+        inset: auto;
+        margin: 0;
+        border: 0;
+        color: inherit;
+        overflow: visible;
+    }
+    /* The modal draws its own blurred overlay. */
+    .modal-shell::backdrop {
+        background: transparent;
     }
     .modal-overlay {
         @apply fixed inset-0 bg-gray-900/40 backdrop-blur-scrim transition-opacity duration-300 ease-in-out;

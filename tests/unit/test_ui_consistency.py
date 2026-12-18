@@ -792,3 +792,26 @@ def test_api_calls_and_html_escaping_go_through_http_js():
 
     base = Path("app/templates/base.html").read_text(encoding="utf-8")
     assert base.index("js/http.js") < base.index("js/main_utils.js")
+
+
+def test_every_modal_is_a_native_dialog_wired_through_the_shared_helper():
+    """modal_shell renders a <dialog>; each modal opens with showModal() via
+    window.ModalDialog, and its Escape handler cancels the browser's own close
+    so a repeated Escape cannot skip the unsaved-changes question."""
+    macro = Path("app/templates/layout/components/ui_helpers.html").read_text(encoding="utf-8")
+    shell = macro[macro.index("{% macro modal_shell"):macro.index("{%- endmacro %}", macro.index("{% macro modal_shell"))]
+    assert '<dialog id="{{ id }}"' in shell and "</dialog>" in shell
+
+    scripts = "\n".join(path.read_text(encoding="utf-8") for path in Path("app/static/js").glob("*.js"))
+    for modal in ("profile", "editPrompt", "workflow", "apiKey"):
+        name = modal[0].upper() + modal[1:]
+        close, request = f"close{name}ModalDialog", f"requestClose{name}ModalDialog"
+        assert f"window.ModalDialog.open({modal}Modal);" in scripts, f"{modal}: not opened as a modal dialog"
+        assert f"window.ModalDialog.finishClose({modal}Modal);" in scripts, f"{modal}: dialog never closed"
+        assert f"window.ModalDialog.bind({modal}Modal, {request}, {close});" in scripts, f"{modal}: close requests unguarded"
+        assert re.search(
+            r"event\.key === 'Escape'[^\n]*\n\s*" + request + r"\(\);\n\s*event\.preventDefault\(\);", scripts
+        ), f"{modal}: Escape must preventDefault"
+
+    base = (Path("app/templates") / "base.html").read_text(encoding="utf-8")
+    assert base.index("js/modal_dialog.js") < base.index("js/workflow_modal.js")

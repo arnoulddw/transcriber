@@ -49,11 +49,8 @@
 {%- endmacro %}
 
 {% macro modal_shell(id, labelledby=None, describedby=None, overlay_id=None, panel_id=None, size='lg', panel_classes='') -%}
-<div id="{{ id }}"
+<dialog id="{{ id }}"
      class="modal-shell hidden opacity-0"
-     role="dialog"
-     aria-modal="true"
-     aria-hidden="true"
      {% if labelledby %}aria-labelledby="{{ labelledby }}"{% endif %}
      {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
     <div id="{{ overlay_id or id ~ 'Overlay' }}" class="modal-overlay opacity-0"></div>
@@ -67,7 +64,7 @@
          class="modal-panel opacity-0 scale-95 {{ size_class }} {{ panel_classes }}">
         {{ caller() }}
     </div>
-</div>
+</dialog>
 {%- endmacro %}
 
 {% macro table(headers, table_classes='table-shell', wrapper_classes='overflow-x-auto surface-section') -%}

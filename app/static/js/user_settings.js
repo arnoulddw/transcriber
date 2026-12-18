@@ -195,7 +195,7 @@ function openApiKeyModalDialog() {
     apiKeyModalPanel.classList.remove('opacity-0', 'scale-95');
 
 
-    apiKeyModal.setAttribute('aria-hidden', 'false');
+    window.ModalDialog.open(apiKeyModal);
     document.body.style.overflow = 'hidden'; // Prevent background scroll
 
     // Baseline for the unsaved-changes check once the status fetch has filled the form.
@@ -230,10 +230,11 @@ function closeApiKeyModalDialog() {
     apiKeyModalPanel.classList.add('opacity-0', 'scale-95');
 
 
-    apiKeyModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
 
     setTimeout(() => {
+        if (apiKeyModal.classList.contains('opacity-100')) return; // reopened during the fade-out
+        window.ModalDialog.finishClose(apiKeyModal);
         apiKeyModal.classList.add('hidden');
         apiKeyModalOverlay.classList.add('hidden');
         // apiKeyModalPanel.classList.add('hidden'); // Panel visibility controlled by parent
@@ -293,36 +294,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // The open <dialog> keeps focus inside itself; Escape still needs the unsaved-changes guard.
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && apiKeyModal && !apiKeyModal.classList.contains('hidden')) {
+        if (event.key === 'Escape' && apiKeyModal && apiKeyModal.open) {
             requestCloseApiKeyModalDialog();
-        }
-        // Basic focus trap for Tab key
-        if (event.key === 'Tab' && apiKeyModal && !apiKeyModal.classList.contains('hidden')) {
-            const focusableElements = Array.from(
-                apiKeyModalPanel.querySelectorAll(
-                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-                )
-            ).filter(el => !el.disabled && !el.closest('.hidden'));
-
-            if (focusableElements.length === 0) return;
-
-            const firstFocusable = focusableElements[0];
-            const lastFocusable = focusableElements[focusableElements.length - 1];
-
-            if (event.shiftKey) { // Shift + Tab
-                if (document.activeElement === firstFocusable) {
-                    lastFocusable.focus();
-                    event.preventDefault();
-                }
-            } else { // Tab
-                if (document.activeElement === lastFocusable) {
-                    firstFocusable.focus();
-                    event.preventDefault();
-                }
-            }
+            event.preventDefault(); // stop the browser's own close (see modal_dialog.js)
         }
     });
+    window.ModalDialog.bind(apiKeyModal, requestCloseApiKeyModalDialog, closeApiKeyModalDialog);
 
     // --- API Key Form Submission Listener ---
     const apiKeyForm = document.getElementById('apiKeyForm');

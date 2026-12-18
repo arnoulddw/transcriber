@@ -94,7 +94,7 @@ function openWorkflowModalDialog() {
     workflowModalPanel.classList.add('opacity-100', 'scale-100');
     workflowModalPanel.classList.remove('opacity-0', 'scale-95');
 
-    workflowModal.setAttribute('aria-hidden', 'false');
+    window.ModalDialog.open(workflowModal);
     document.body.style.overflow = 'hidden';
 
     const focusableElements = Array.from(
@@ -122,10 +122,11 @@ function closeWorkflowModalDialog() {
     workflowModalPanel.classList.remove('opacity-100', 'scale-100');
     workflowModalPanel.classList.add('opacity-0', 'scale-95');
 
-    workflowModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
 
     setTimeout(() => {
+        if (workflowModal.classList.contains('opacity-100')) return; // reopened during the fade-out
+        window.ModalDialog.finishClose(workflowModal);
         workflowModal.classList.add('hidden');
         workflowModalOverlay.classList.add('hidden');
     }, 300);
@@ -464,35 +465,14 @@ document.addEventListener("DOMContentLoaded", function () {
       if (workflowModalOverlay) {
           workflowModalOverlay.addEventListener('click', requestCloseWorkflowModalDialog);
       }
+      // The open <dialog> keeps focus inside itself; Escape still needs the unsaved-changes guard.
       document.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && workflowModal && !workflowModal.classList.contains('hidden')) {
+          if (event.key === 'Escape' && workflowModal && workflowModal.open) {
               requestCloseWorkflowModalDialog();
+              event.preventDefault(); // stop the browser's own close (see modal_dialog.js)
           }
-          if (event.key === 'Tab' && workflowModal && !workflowModal.classList.contains('hidden')) {
-                const focusableElements = Array.from(
-                    workflowModalPanel.querySelectorAll(
-                        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-                    )
-                ).filter(el => !el.disabled && !el.closest('.hidden'));
-
-                if (focusableElements.length === 0) return;
-
-                const firstFocusable = focusableElements[0];
-                const lastFocusable = focusableElements[focusableElements.length - 1];
-
-                if (event.shiftKey) {
-                    if (document.activeElement === firstFocusable) {
-                        lastFocusable.focus();
-                        event.preventDefault();
-                    }
-                } else {
-                    if (document.activeElement === lastFocusable) {
-                        firstFocusable.focus();
-                        event.preventDefault();
-                    }
-                }
-            }
       });
+      window.ModalDialog.bind(workflowModal, requestCloseWorkflowModalDialog, closeWorkflowModalDialog);
   }
 
   const historyList = qs("transcriptionHistory");

@@ -54,7 +54,7 @@
             </label>
             <div class="mt-1">
                 {{ form.username(class="input-control" + (" border-danger focus:border-danger focus:ring-danger" if
-                form.username.errors else ""), autofocus=true, required=true, id=form.username.id) }}
+                form.username.errors else ""), autofocus=true, required=true, id=form.username.id, autocomplete="username") }}
             </div>
             {% if form.username.errors %}
             <p class="form-error">{{ _(form.username.errors[0]) }}</p>

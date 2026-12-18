@@ -37,3 +37,15 @@ def test_csp_allows_gemini_live_websocket(client):
 
     assert connect_src
     assert "wss://generativelanguage.googleapis.com" in connect_src.group(0)
+
+
+def test_csp_locks_base_form_and_framing_to_own_origin(client):
+    response = client.get('/login')
+    csp = response.headers['Content-Security-Policy']
+
+    assert "base-uri 'self'" in csp
+    assert "form-action 'self'" in csp
+    assert "frame-ancestors 'self'" in csp
+    assert response.headers['Referrer-Policy'] == 'strict-origin-when-cross-origin'
+    # Live transcription records from the microphone on our own pages.
+    assert 'microphone=(self)' in response.headers['Permissions-Policy']
