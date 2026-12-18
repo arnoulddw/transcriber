@@ -160,7 +160,7 @@ function translateBackendErrorMessage(backendMessage) {
                 ? `Permission denied: ${permissionDetail}`
                 : "Permission denied to perform this action.";
             message = permissionDetail
-                ? `Permission denied: ${escapeHtml(permissionDetail)}`
+                ? `Permission denied: ${window.escapeHtml(permissionDetail)}`
                 : messageText;
             icon = 'lock_outline';
         } else if (lowerErrorContent.includes('usage limit exceeded')) {
@@ -170,14 +170,14 @@ function translateBackendErrorMessage(backendMessage) {
                 ? `Usage limit exceeded: ${limitDetail}`
                 : "Usage limit exceeded.";
             message = limitDetail
-                ? `Usage limit exceeded: ${escapeHtml(limitDetail)}`
+                ? `Usage limit exceeded: ${window.escapeHtml(limitDetail)}`
                 : messageText;
             icon = 'block';
         } else if (lowerErrorContent.includes('api quota exceeded')) {
             const providerMatch = errorContent.match(/^(.*?)\s+API quota exceeded/i);
             const providerName = providerMatch ? providerMatch[1] : 'The API provider';
             messageText = `${providerName} quota exceeded. Please check your plan/billing with the provider.`;
-            message = `${escapeHtml(providerName)} quota exceeded. Please check your plan/billing with the provider.`;
+            message = `${window.escapeHtml(providerName)} quota exceeded. Please check your plan/billing with the provider.`;
             icon = 'account_balance_wallet';
             iconColorClass = 'text-warning';
         } else if (lowerErrorContent.includes('authentication failed') || lowerErrorContent.includes('invalid api key') || lowerErrorContent.includes('incorrect api key')) {
@@ -223,7 +223,7 @@ function translateBackendErrorMessage(backendMessage) {
             icon = 'warning'; iconColorClass = 'text-red-600';
         } else { 
             messageText = `An unexpected error occurred: ${errorContent}`;
-            message = `An unexpected error occurred: ${escapeHtml(errorContent)}`;
+            message = `An unexpected error occurred: ${window.escapeHtml(errorContent)}`;
             window.logger.warn(mainPollLogPrefix, "Unhandled backend error message:", backendMessage);
         }
     }
@@ -237,7 +237,7 @@ function translateBackendErrorMessage(backendMessage) {
     }
     else {
         messageText = backendMessage || "An unknown error occurred.";
-        message = escapeHtml(messageText);
+        message = window.escapeHtml(messageText);
         icon = 'info_outline'; iconColorClass = 'text-primary'; // Tailwind info blue
     }
 
@@ -479,8 +479,8 @@ function pollProgress(jobId, initialJobData = null) {
         }
 
         try {
-            const response = await fetch('/api/progress/' + jobId, {
-                 headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+            const response = await window.apiFetch('/api/progress/' + jobId, {
+                 headers: { 'Accept': 'application/json' }
             });
 
             if (response.status === 401) throw new Error('Authentication required (401)');
@@ -762,8 +762,8 @@ window.pollProgress = pollProgress;
 async function resumeActiveTranscription() {
     if (currentJobId || jobIsFinishedOrErrored) return;
     try {
-        const response = await fetch('/api/transcriptions/active', {
-            headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+        const response = await window.apiFetch('/api/transcriptions/active', {
+            headers: { 'Accept': 'application/json' }
         });
         if (!response.ok) return;
         const jobs = await response.json();
@@ -915,21 +915,6 @@ function resetPollingState() {
 }
 window.resetPollingState = resetPollingState;
 
-
-/**
- * Simple HTML escaping.
- * @param {string} str The string to escape.
- * @returns {string} Escaped string.
- */
- function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-         .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#39;");
-}
 
 /**
  * Checks if a string value represents meaningful content, ignoring common placeholders.

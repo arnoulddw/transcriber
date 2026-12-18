@@ -42,12 +42,11 @@ window.handleSaveTemplateWorkflow = async function() { // MODIFIED: Attached to 
     const method = promptId ? 'PUT' : 'POST';
 
     try {
-        const response = await fetch(url, {
+        const response = await window.apiFetch(url, {
             method: method,
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken
+                'Accept': 'application/json'
             },
             body: JSON.stringify(payload)
         });
@@ -98,10 +97,9 @@ function handleDeleteUser(userId, username) {
         deleteButton.innerHTML = '<span class="inline-block animate-spin rounded-full h-4 w-4 border-2 border-current border-r-transparent"></span>';
     }
 
-    fetch(`/api/admin/users/${userId}`, {
+    window.apiFetch(`/api/admin/users/${userId}`, {
         method: 'DELETE',
         headers: {
-            'X-CSRFToken': window.csrfToken,
             'Accept': 'application/json'
         }
     })
@@ -137,23 +135,6 @@ function handleDeleteUser(userId, username) {
         }
     });
 }
-
-/**
- * Simple HTML escaping function to prevent XSS.
- * @param {string} str - Input string.
- * @returns {string} Escaped string.
- */
- function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-         .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#39;");
-}
-
-
 
 /**
  * Formats minutes (float) into a readable string, rounded up to the nearest whole minute.
@@ -281,12 +262,11 @@ function updateUserRole(userId, newRoleId, roleSelect, roleSpan, originalRoleId)
     const logPrefix = `[AdminJS:updateUserRole:${userId}]`;
     const loadingIndicator = roleSelect.parentNode.querySelector('.role-loading-indicator');
 
-    fetch(`/api/admin/users/${userId}/role`, {
+    window.apiFetch(`/api/admin/users/${userId}/role`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRFToken': window.csrfToken
+            'Accept': 'application/json'
         },
         body: JSON.stringify({ role_id: newRoleId })
     })
@@ -604,12 +584,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const body = Object.fromEntries(new FormData(form).entries());
         submit.disabled = true;
         try {
-            const response = await fetch('/api/admin/users', {
+            const response = await window.apiFetch('/api/admin/users', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRFToken': window.csrfToken,
                 },
                 body: JSON.stringify(body),
             });

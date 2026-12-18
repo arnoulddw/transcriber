@@ -12,6 +12,7 @@ global.document = {
     addEventListener() {},
 };
 
+require('../../app/static/js/http.js'); // window.escapeHtml, loaded first as in base.html
 const { renderMarkdownSafe } = require('../../app/static/js/main_utils.js');
 
 test('renderMarkdownSafe fails closed to escaped text when marked/DOMPurify are missing', () => {

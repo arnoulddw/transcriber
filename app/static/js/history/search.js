@@ -58,19 +58,14 @@
                     ? window.History.filters.activeFilterParams(window.location.search)
                     : new URLSearchParams();
                 params.set('q', query);
-                const resp = await fetch(
-                    '/api/transcriptions/search?' + params.toString(),
-                    { headers: { 'X-CSRFToken': window.csrfToken || '' } }
-                );
+                const resp = await window.apiFetch('/api/transcriptions/search?' + params.toString());
                 if (!resp.ok) throw new Error('Search request failed');
                 const data = await resp.json();
 
                 historyList.innerHTML = '';
 
                 if (!data.items || data.items.length === 0) {
-                    const escapedQuery = typeof window.escapeHtml === 'function'
-                        ? window.escapeHtml(query)
-                        : query.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    const escapedQuery = window.escapeHtml(query);
                     historyList.innerHTML =
                         '<li class="py-8 text-center text-text-muted" id="history-placeholder">' +
                         '<i class="material-icons text-3xl mb-2 block">search_off</i>' +

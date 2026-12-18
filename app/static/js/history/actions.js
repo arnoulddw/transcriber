@@ -23,7 +23,7 @@ function handleUndoRestore(transcriptionId, undoData, notification, undoButton, 
         undoButton.textContent = window.i18n?.restoring || 'Restoring...';
     }
 
-    fetch(`/api/transcriptions/${transcriptionId}/restore`, { method: 'POST', headers: { 'X-CSRFToken': window.csrfToken } })
+    window.apiFetch(`/api/transcriptions/${transcriptionId}/restore`, { method: 'POST' })
     .then(response => {
         if (!response.ok) {
             return response.json()
@@ -105,7 +105,7 @@ function handleUndoRestore(transcriptionId, undoData, notification, undoButton, 
 
 function logDownload(transcriptionId) {
     const logPrefix = `[HistoryJS:logDownload:${transcriptionId}]`; window.logger.debug(logPrefix, "Logging download...");
-    fetch(`/api/transcriptions/${transcriptionId}/log_download`, { method: 'POST', headers: { 'X-CSRFToken': window.csrfToken, 'Accept': 'application/json' } })
+    window.apiFetch(`/api/transcriptions/${transcriptionId}/log_download`, { method: 'POST', headers: { 'Accept': 'application/json' } })
     .then(response => { if (!response.ok) { response.json().then(errData => { window.logger.error(logPrefix, `Failed to log download (${response.status}):`, errData.error || 'Unknown error'); }).catch(() => { window.logger.error(logPrefix, `Failed to log download (${response.status}) and couldn't parse error response.`); }); } else { window.logger.debug(logPrefix, "Download logged successfully."); } })
     .catch(error => { window.logger.error(logPrefix, "Network error logging download:", error); });
 }
@@ -127,7 +127,7 @@ window.downloadTranscription = downloadTranscription;
 function handleClearAll() {
     if (confirm('Are you sure you want to clear your entire transcription history?\nThis action cannot be undone.')) {
         window.logger.info(historyLogPrefix, "Clear All confirmed. Sending request...");
-        fetch('/api/transcriptions/clear', { method: 'DELETE', headers: { 'X-CSRFToken': window.csrfToken } })
+        window.apiFetch('/api/transcriptions/clear', { method: 'DELETE' })
         .then(response => { if (!response.ok) { return response.json().catch(() => ({ error: `HTTP error! Status: ${response.status}` })).then(errData => { throw new Error(errData.error || `HTTP error! Status: ${response.status}`); }); } return response.json(); })
         .then(data => {
             window.showNotification(data.message || 'History cleared successfully.', 'success', 4000, false);
@@ -178,7 +178,7 @@ function deleteTranscription(transcriptionId, transcriptionItemElement) {
         }
     }
 
-    fetch(`/api/transcriptions/${transcriptionId}`, { method: 'DELETE', headers: { 'X-CSRFToken': window.csrfToken } })
+    window.apiFetch(`/api/transcriptions/${transcriptionId}`, { method: 'DELETE' })
     .then(response => {
         if (!response.ok) {
             return response.json()
@@ -277,9 +277,8 @@ function togglePin(transcriptionId, transcriptionItemElement) {
         pinButton.classList.add('opacity-60', 'pointer-events-none', 'cursor-not-allowed');
     }
 
-    fetch(`/api/transcriptions/${transcriptionId}/toggle_pin`, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': window.csrfToken }
+    window.apiFetch(`/api/transcriptions/${transcriptionId}/toggle_pin`, {
+        method: 'POST'
     })
     .then(response => {
         if (!response.ok) {
