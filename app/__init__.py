@@ -413,8 +413,14 @@ def create_app(config_class=Config) -> Flask:
             "img-src 'self' data: https:; "
             "connect-src 'self' https://cdn.jsdelivr.net wss://generativelanguage.googleapis.com; "
             "frame-src https://accounts.google.com; "
-            "object-src 'none';"
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'self';"
         )
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        # Live transcription needs the microphone on our own pages only.
+        response.headers['Permissions-Policy'] = 'microphone=(self), camera=(), geolocation=()'
         if request.is_secure:
             response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
             # Behind HTTPS (directly or via a proxy Gunicorn trusts), mark

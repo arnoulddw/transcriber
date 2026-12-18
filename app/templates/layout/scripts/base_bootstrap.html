@@ -139,107 +139,29 @@
             }
         });
 
-        // Desktop User Dropdown Logic (Vanilla JS)
-        const userMenuButtonDesktop = document.getElementById('user-menu-button-desktop');
-        const userDropdownDesktop = document.getElementById('user-dropdown-desktop');
-
-        if (userMenuButtonDesktop && userDropdownDesktop) {
-            userMenuButtonDesktop.addEventListener('click', function(event) {
-                event.stopPropagation(); // Prevent click from bubbling to document
-                const isExpanded = userMenuButtonDesktop.getAttribute('aria-expanded') === 'true';
-                userMenuButtonDesktop.setAttribute('aria-expanded', String(!isExpanded));
-
-                // Toggle visibility and animation classes
-                if (userDropdownDesktop.classList.contains('hidden')) {
-                    userDropdownDesktop.classList.remove('hidden');
-                    void userDropdownDesktop.offsetWidth; // Force reflow for transition
-                    userDropdownDesktop.classList.remove('opacity-0', 'scale-95');
-                    userDropdownDesktop.classList.add('opacity-100', 'scale-100');
-                } else {
-                    userDropdownDesktop.classList.remove('opacity-100', 'scale-100');
-                    userDropdownDesktop.classList.add('opacity-0', 'scale-95');
-                    setTimeout(() => {
-                        userDropdownDesktop.classList.add('hidden');
-                    }, 100); // Match transition duration
-                }
+        // Header dropdowns (user menu, language picker) are native popovers: the
+        // browser opens them from the button's popovertarget and closes them on an
+        // outside click or Escape, returning focus to the button. A popover is drawn
+        // in the top layer, away from its button, so place it under the button here.
+        function bindMenuPopover(button, menu) {
+            if (!button || !menu) return;
+            function placeUnderButton() {
+                const rect = button.getBoundingClientRect();
+                const viewportWidth = document.documentElement.clientWidth;
+                menu.style.top = (rect.bottom + window.scrollY + 8) + 'px';
+                menu.style.right = (viewportWidth - rect.right - window.scrollX) + 'px';
+            }
+            menu.addEventListener('beforetoggle', function(event) {
+                if (event.newState === 'open') placeUnderButton();
             });
-
-            // Close dropdown if clicked outside
-            document.addEventListener('click', function(event) {
-                if (userDropdownDesktop && !userDropdownDesktop.classList.contains('hidden')) {
-                    if (!userMenuButtonDesktop.contains(event.target) && !userDropdownDesktop.contains(event.target)) {
-                        userMenuButtonDesktop.setAttribute('aria-expanded', 'false');
-                        userDropdownDesktop.classList.remove('opacity-100', 'scale-100');
-                        userDropdownDesktop.classList.add('opacity-0', 'scale-95');
-                        setTimeout(() => {
-                            userDropdownDesktop.classList.add('hidden');
-                        }, 100);
-                    }
-                }
+            menu.addEventListener('toggle', function(event) {
+                button.setAttribute('aria-expanded', String(event.newState === 'open'));
             });
-
-            // Close dropdown with Escape key
-            userDropdownDesktop.addEventListener('keydown', function(event) {
-                if (event.key === 'Escape' && !userDropdownDesktop.classList.contains('hidden')) {
-                    userMenuButtonDesktop.setAttribute('aria-expanded', 'false');
-                    userDropdownDesktop.classList.remove('opacity-100', 'scale-100');
-                    userDropdownDesktop.classList.add('opacity-0', 'scale-95');
-                    setTimeout(() => {
-                        userDropdownDesktop.classList.add('hidden');
-                    }, 100);
-                    userMenuButtonDesktop.focus(); // Return focus to the button
-                }
+            window.addEventListener('resize', function() {
+                if (menu.matches(':popover-open')) placeUnderButton();
             });
         }
-
-        // Language Dropdown Logic
-        const langMenuButton = document.getElementById('language-menu-button');
-        const langDropdown = document.getElementById('language-dropdown');
-
-        if (langMenuButton && langDropdown) {
-            langMenuButton.addEventListener('click', function(event) {
-                event.stopPropagation();
-                const isExpanded = langMenuButton.getAttribute('aria-expanded') === 'true';
-                langMenuButton.setAttribute('aria-expanded', String(!isExpanded));
-
-                if (langDropdown.classList.contains('hidden')) {
-                    langDropdown.classList.remove('hidden');
-                    void langDropdown.offsetWidth;
-                    langDropdown.classList.remove('opacity-0', 'scale-95');
-                    langDropdown.classList.add('opacity-100', 'scale-100');
-                } else {
-                    langDropdown.classList.remove('opacity-100', 'scale-100');
-                    langDropdown.classList.add('opacity-0', 'scale-95');
-                    setTimeout(() => {
-                        langDropdown.classList.add('hidden');
-                    }, 100);
-                }
-            });
-
-            document.addEventListener('click', function(event) {
-                if (langDropdown && !langDropdown.classList.contains('hidden')) {
-                    if (!langMenuButton.contains(event.target) && !langDropdown.contains(event.target)) {
-                        langMenuButton.setAttribute('aria-expanded', 'false');
-                        langDropdown.classList.remove('opacity-100', 'scale-100');
-                        langDropdown.classList.add('opacity-0', 'scale-95');
-                        setTimeout(() => {
-                            langDropdown.classList.add('hidden');
-                        }, 100);
-                    }
-                }
-            });
-
-            langDropdown.addEventListener('keydown', function(event) {
-                if (event.key === 'Escape' && !langDropdown.classList.contains('hidden')) {
-                    langMenuButton.setAttribute('aria-expanded', 'false');
-                    langDropdown.classList.remove('opacity-100', 'scale-100');
-                    langDropdown.classList.add('opacity-0', 'scale-95');
-                    setTimeout(() => {
-                        langDropdown.classList.add('hidden');
-                    }, 100);
-                    langMenuButton.focus();
-                }
-            });
-        }
+        bindMenuPopover(document.getElementById('user-menu-button-desktop'), document.getElementById('user-dropdown-desktop'));
+        bindMenuPopover(document.getElementById('language-menu-button'), document.getElementById('language-dropdown'));
     });
 </script>

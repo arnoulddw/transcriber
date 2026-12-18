@@ -64,7 +64,7 @@ function openEditPromptModalDialog() {
     editPromptModalPanel.classList.add('opacity-100', 'scale-100');
     editPromptModalPanel.classList.remove('opacity-0', 'scale-95');
 
-    editPromptModal.setAttribute('aria-hidden', 'false');
+    window.ModalDialog.open(editPromptModal);
     document.body.style.overflow = 'hidden'; // Prevent background scroll
 
     // Focus trap: set focus to the first focusable element in the modal
@@ -97,11 +97,12 @@ function closeEditPromptModalDialog() {
     editPromptModalPanel.classList.remove('opacity-100', 'scale-100');
     editPromptModalPanel.classList.add('opacity-0', 'scale-95');
 
-    editPromptModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = ''; // Restore background scroll
 
     // Delay hiding to allow for transition
     setTimeout(() => {
+        if (editPromptModal.classList.contains('opacity-100')) return; // reopened during the fade-out
+        window.ModalDialog.finishClose(editPromptModal);
         editPromptModal.classList.add('hidden');
         editPromptModalOverlay.classList.add('hidden');
     }, 300);
@@ -132,37 +133,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (editPromptModalOverlay) {
             editPromptModalOverlay.addEventListener('click', requestCloseEditPromptModalDialog);
         }
-        // Keyboard navigation for the modal (Escape key and Tab trapping)
+        // The open <dialog> keeps focus inside itself; Escape still needs the unsaved-changes guard.
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && editPromptModal && !editPromptModal.classList.contains('hidden')) {
+            if (event.key === 'Escape' && editPromptModal && editPromptModal.open) {
                 requestCloseEditPromptModalDialog();
-            }
-            // Basic focus trap for Tab key within the Edit Prompt modal
-            if (event.key === 'Tab' && editPromptModal && !editPromptModal.classList.contains('hidden')) {
-                const focusableElements = Array.from(
-                    editPromptModalPanel.querySelectorAll(
-                        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-                    )
-                ).filter(el => !el.disabled && !el.closest('.hidden'));
-
-                if (focusableElements.length === 0) return;
-
-                const firstFocusable = focusableElements[0];
-                const lastFocusable = focusableElements[focusableElements.length - 1];
-
-                if (event.shiftKey) { // Shift + Tab
-                    if (document.activeElement === firstFocusable) {
-                        lastFocusable.focus();
-                        event.preventDefault();
-                    }
-                } else { // Tab
-                    if (document.activeElement === lastFocusable) {
-                        firstFocusable.focus();
-                        event.preventDefault();
-                    }
-                }
+                event.preventDefault(); // stop the browser's own close (see modal_dialog.js)
             }
         });
+        window.ModalDialog.bind(editPromptModal, requestCloseEditPromptModalDialog, closeEditPromptModalDialog);
     }
 
     // Event listener for the "Add new workflow" form

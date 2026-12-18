@@ -77,14 +77,14 @@
                                     <div class="relative" id="desktop-user-menu-container">
                                         <button type="button"
                                                 class="flex h-9 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
-                                                id="user-menu-button-desktop" aria-expanded="false" aria-haspopup="true">
+                                                id="user-menu-button-desktop" aria-expanded="false" aria-haspopup="true" popovertarget="user-dropdown-desktop">
                                             <span class="sr-only">{{ _('Open user menu') }}</span>
                                             <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-full bg-primary text-tag font-semibold uppercase text-white" aria-hidden="true">{{ (display_name | default(current_user.username))[:2] }}</span>
                                             <span>{{ display_name | default(current_user.username) }}</span>
                                             <i class="material-icons text-lg text-text-muted">expand_more</i>
                                         </button>
-                                        <div id="user-dropdown-desktop"
-                                             class="hidden absolute right-0 mt-2 w-60 origin-top-right bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none transform opacity-0 scale-95 transition-ease-out duration-100 z-50"
+                                        <div id="user-dropdown-desktop" popover
+                                             class="menu-popover w-60 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none"
                                              role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button-desktop" tabindex="-1">
                                             <div role="none">
                                                 <a href="#!" id="profileSettingsBtn" class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-text-strong hover:bg-surface-muted" role="menuitem" tabindex="-1"><i class="material-icons tiny text-text-muted mr-2">person_outline</i>{{ _('User Settings') }}</a>
@@ -123,15 +123,15 @@
                         <div class="relative ml-3" id="language-menu-container">
                             <button type="button"
                                     class="flex items-center rounded-full px-3 py-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
-                                    id="language-menu-button" aria-expanded="false" aria-haspopup="true">
+                                    id="language-menu-button" aria-expanded="false" aria-haspopup="true" popovertarget="language-dropdown">
                                 <i class="material-icons mr-1 text-base">language</i>
                                 {% set lang_map_short = {'en': 'EN', 'es': 'ES', 'fr': 'FR', 'nl': 'NL'} %}
                                 {% set current_lang_code = session.get('language', current_language) %}
                                 <span>{{ lang_map_short.get(current_lang_code, current_lang_code | upper) }}</span>
                                 <i class="material-icons ml-1 text-base">arrow_drop_down</i>
                             </button>
-                            <div id="language-dropdown"
-                                 class="hidden absolute right-0 mt-2 w-40 origin-top-right bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none transform opacity-0 scale-95 transition-ease-out duration-100 z-50"
+                            <div id="language-dropdown" popover
+                                 class="menu-popover w-40 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none"
                                  role="menu" aria-orientation="vertical" aria-labelledby="language-menu-button" tabindex="-1">
                                 <div role="none">
                                 {% set lang_map_full = {'en': 'English', 'es': _('Español'), 'fr': _('Français'), 'nl': _('Nederlands')} %}
@@ -249,6 +249,7 @@
         {# Common scripts loaded after DOMContentLoaded and global vars setup #}
         <script src="{{ url_for('static', filename='js/main_utils.js') }}"></script>
         <script src="{{ url_for('static', filename='js/unsaved_changes.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/modal_dialog.js') }}"></script>
         <script src="{{ url_for('static', filename='js/localization.js') }}"></script>
         <script src="{{ url_for('static', filename='js/quota_utils.js') }}"></script>
         <script src="{{ url_for('static', filename='js/main_init.js') }}"></script>

@@ -127,7 +127,7 @@ All of these live in `tailwind_input.css`.
   - `audio-drop-zone`.
   - `stat-tile` (add `is-featured` for the purple tile).
 - **Feedback:** `alert-info`, `alert-success`, `alert-warning`, `alert-danger`, plus the `badge-*` variants.
-- **Modals:** use the `ui.modal_shell()` macro with `modal-header`, `modal-title`, `modal-close`, `modal-body` and `modal-footer`.
+- **Modals:** use the `ui.modal_shell()` macro with `modal-header`, `modal-title`, `modal-close`, `modal-body` and `modal-footer`. It renders a native `<dialog>`; open and close it through `window.ModalDialog` (`app/static/js/modal_dialog.js`).
 - **Navigation:** `admin-nav-link` (add `is-active` for the current page), and `pager` with `pager__item` (add `is-current` for the current page).
 
 ## Rules

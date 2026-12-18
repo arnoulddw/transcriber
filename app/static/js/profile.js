@@ -48,7 +48,7 @@ function openProfileModalDialog() {
     profileModalPanel.classList.add('opacity-100', 'scale-100');
     profileModalPanel.classList.remove('opacity-0', 'scale-95');
 
-    profileModal.setAttribute('aria-hidden', 'false');
+    window.ModalDialog.open(profileModal);
     document.body.style.overflow = 'hidden';
 
     loadProfileData();
@@ -78,10 +78,11 @@ function closeProfileModalDialog() {
     profileModalPanel.classList.remove('opacity-100', 'scale-100');
     profileModalPanel.classList.add('opacity-0', 'scale-95');
 
-    profileModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
 
     setTimeout(() => {
+        if (profileModal.classList.contains('opacity-100')) return; // reopened during the fade-out
+        window.ModalDialog.finishClose(profileModal);
         profileModal.classList.add('hidden');
         profileModalOverlay.classList.add('hidden');
     }, 300);
@@ -149,36 +150,14 @@ document.addEventListener('DOMContentLoaded', function() {
         profileModalOverlay.addEventListener('click', requestCloseProfileModalDialog);
     }
 
+    // The open <dialog> keeps focus inside itself; Escape still needs the unsaved-changes guard.
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && profileModal && !profileModal.classList.contains('hidden')) {
+        if (event.key === 'Escape' && profileModal && profileModal.open) {
             requestCloseProfileModalDialog();
-        }
-        // Basic focus trap for Tab key
-        if (event.key === 'Tab' && profileModal && !profileModal.classList.contains('hidden')) {
-            const focusableElements = Array.from(
-                profileModalPanel.querySelectorAll(
-                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-                )
-            ).filter(el => !el.disabled && !el.closest('.hidden'));
-
-            if (focusableElements.length === 0) return;
-
-            const firstFocusable = focusableElements[0];
-            const lastFocusable = focusableElements[focusableElements.length - 1];
-
-            if (event.shiftKey) { // Shift + Tab
-                if (document.activeElement === firstFocusable) {
-                    lastFocusable.focus();
-                    event.preventDefault();
-                }
-            } else { // Tab
-                if (document.activeElement === lastFocusable) {
-                    firstFocusable.focus();
-                    event.preventDefault();
-                }
-            }
+            event.preventDefault(); // stop the browser's own close (see modal_dialog.js)
         }
     });
+    window.ModalDialog.bind(profileModal, requestCloseProfileModalDialog, closeProfileModalDialog);
 
 
     const profileForm = document.getElementById('profileForm');
