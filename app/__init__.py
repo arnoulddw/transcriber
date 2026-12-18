@@ -244,6 +244,8 @@ def create_app(config_class=Config) -> Flask:
 
 
     # Register Request Hooks
+    initialization_state = {'complete': False}
+
     @app.before_request
     def before_request_func():
         g.csp_nonce = secrets.token_urlsafe(24)
@@ -256,14 +258,17 @@ def create_app(config_class=Config) -> Flask:
         if current_app.testing:
             _req_logger.debug("Bypassing initialization gate in testing mode.")
             g.initialization_complete = True
+        elif initialization_state['complete']:
+            # The marker is only ever created, so one successful check is enough.
+            g.initialization_complete = True
         else:
             g.initialization_complete = False
             try:
                 if 'INIT_MARKER_FILE' in current_app.config:
                     g.initialization_complete = check_initialization_marker()
+                    initialization_state['complete'] = g.initialization_complete
                 else:
                     _req_logger.debug("Skipping initialization check: INIT_MARKER_FILE not in config.")
-                    g.initialization_complete = False
             except Exception as init_check_err:
                 _req_logger.error(f"Error checking initialization marker during request: {init_check_err}")
 
@@ -358,6 +363,15 @@ def create_app(config_class=Config) -> Flask:
     # Register Context Processors
     @app.context_processor
     def inject_global_vars():
+        # Several templates can render in one request (e.g. an e-mail body
+        # in HTML and text); build the catalog context only once.
+        user_key = current_user.get_id() if current_user.is_authenticated else None
+        cached = g.get('_global_template_vars')
+        if cached is None or cached[0] != user_key:
+            cached = g._global_template_vars = (user_key, _build_global_template_vars())
+        return cached[1]
+
+    def _build_global_template_vars():
         user: Optional[User] = current_user if current_user.is_authenticated else None
         role: Optional[Role] = user.role if user else None
         is_multi = access_service.is_team_mode()
@@ -399,21 +413,6 @@ def create_app(config_class=Config) -> Flask:
                 # older browser state while new selectors use model_key.
                 api_name_map_for_frontend_subset.setdefault(code, display_name)
 
-        def _update_live_model_context(entries):
-            for live_entry in entries:
-                code = str(live_entry.get('code') or '').strip()
-                model_key = str(live_entry.get('model_key') or code).strip()
-                display_name = live_entry.get('display_name')
-                if model_key:
-                    api_name_map_for_frontend_subset[model_key] = display_name
-                if code:
-                    # Keep the bare alias for historical transcript metadata
-                    # and older browser state.
-                    api_name_map_for_frontend_subset.setdefault(code, display_name)
-
-        live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
-        _update_live_model_context(live_transcription_models)
-
         color_name_map = {
             "#ffffff": "Default", "#ffd1dc": "Pink", "#aec6cf": "Blue Grey",
             "#cfffd1": "Mint Green", "#fffacd": "Lemon", "#e6e6fa": "Lavender",
@@ -430,9 +429,6 @@ def create_app(config_class=Config) -> Flask:
                 user_permissions = role.permission_flags()
                 user_permissions['access_admin_panel'] = access_service.can_access_admin_panel(user)
 
-            live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
-            _update_live_model_context(live_transcription_models)
-
             # ``initial_key_status`` already contains the admin-configured
             # models shared with users who cannot manage their own keys.
             llm_model_catalog = llm_catalog_model.filter_models_by_api_key_status(
@@ -440,6 +436,19 @@ def create_app(config_class=Config) -> Flask:
                 access_service.merge_env_provider_keys(initial_key_status),
                 allow_provider_wide=not is_multi,
             )
+
+        # Catalog live models plus any OpenRouter live slugs from saved keys.
+        live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
+        for live_entry in live_transcription_models:
+            code = str(live_entry.get('code') or '').strip()
+            model_key = str(live_entry.get('model_key') or code).strip()
+            display_name = live_entry.get('display_name')
+            if model_key:
+                api_name_map_for_frontend_subset[model_key] = display_name
+            if code:
+                # Keep the bare alias for historical transcript metadata
+                # and older browser state.
+                api_name_map_for_frontend_subset.setdefault(code, display_name)
 
         available_transcription_models = transcription_catalog_model.build_model_options(
             catalog_models,
@@ -493,9 +502,7 @@ def create_app(config_class=Config) -> Flask:
             supported_languages=supported_languages,
             SUPPORTED_UI_LANGS_CONFIG=supported_ui_languages,
             API_NAME_MAP_FRONTEND=api_name_map_for_frontend_subset,
-            TRANSCRIPTION_MODEL_CATALOG=available_transcription_models,
             live_transcription_models=live_transcription_models,
-            LIVE_TRANSCRIPTION_MODELS=live_transcription_models,
             LLM_MODEL_CATALOG=llm_model_catalog,
             COLOR_NAME_MAP=color_name_map,
             app_debug=app.debug,

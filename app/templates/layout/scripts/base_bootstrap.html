@@ -10,13 +10,13 @@
         window.USER_PERMISSIONS = JSON.parse('{{ user_permissions|tojson|safe }}');
         window.API_KEY_STATUS = JSON.parse('{{ initial_key_status|default({})|tojson|safe }}');
         try {
-            window.TRANSCRIPTION_MODELS = JSON.parse('{{ TRANSCRIPTION_MODEL_CATALOG|default([])|tojson|safe }}');
+            window.TRANSCRIPTION_MODELS = JSON.parse('{{ transcription_models|default([])|tojson|safe }}');
         } catch (e) { window.TRANSCRIPTION_MODELS = []; console.error("Error parsing transcription model catalog:", e); }
         try {
             window.LLM_MODEL_CATALOG = JSON.parse('{{ LLM_MODEL_CATALOG|default([])|tojson|safe }}');
         } catch (e) { window.LLM_MODEL_CATALOG = []; console.error("Error parsing LLM model catalog:", e); }
         try {
-            window.LIVE_TRANSCRIPTION_MODELS = JSON.parse('{{ LIVE_TRANSCRIPTION_MODELS|default([])|tojson|safe }}');
+            window.LIVE_TRANSCRIPTION_MODELS = JSON.parse('{{ live_transcription_models|default([])|tojson|safe }}');
         } catch (e) { window.LIVE_TRANSCRIPTION_MODELS = []; console.error("Error parsing Live model catalog:", e); }
         try {
             window.SUPPORTED_LANGUAGE_MAP = JSON.parse('{{ supported_languages|tojson|safe }}');
