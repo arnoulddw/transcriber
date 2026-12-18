@@ -253,7 +253,7 @@
                 <span class="text-sm text-text-strong"><span class="font-semibold">{{ _('Allow new sign-ups') }}</span>
                     <span class="block form-hint">{{ _('When off, the sign-up page disappears and Google sign-in only works for existing accounts. You can still add people in Admin panel > Users.') }}</span>
                 </span>
-                <input type="checkbox" role="switch" id="accessRegistrationToggle" class="switch-control mt-0.5"
+                <input type="checkbox" role="switch" id="accessRegistrationToggle" class="switch-control mt-0.5" data-unsaved-ignore
                        {% if access.registration_allowed %}checked{% endif %}
                        {% if access.registration_locked %}disabled{% endif %}>
             </label>

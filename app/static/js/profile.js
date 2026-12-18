@@ -93,6 +93,12 @@ function closeProfileModalDialog() {
     window.logger.info(profileLogPrefix, "Profile modal closed.");
 }
 
+// User-initiated close (X, Cancel, backdrop, Escape): ask before dropping edits.
+function requestCloseProfileModalDialog() {
+    if (!window.UnsavedChanges.confirmDiscard(profileModalPanel)) return;
+    closeProfileModalDialog();
+}
+
 function populateProfileLlmModelSelect(select) {
     if (!select) return;
     while (select.options.length > 0) select.remove(0);
@@ -136,16 +142,16 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     profileModalCloseButtons.forEach(button => {
-        button.addEventListener('click', closeProfileModalDialog);
+        button.addEventListener('click', requestCloseProfileModalDialog);
     });
 
     if (profileModalOverlay) {
-        profileModalOverlay.addEventListener('click', closeProfileModalDialog);
+        profileModalOverlay.addEventListener('click', requestCloseProfileModalDialog);
     }
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && profileModal && !profileModal.classList.contains('hidden')) {
-            closeProfileModalDialog();
+            requestCloseProfileModalDialog();
         }
         // Basic focus trap for Tab key
         if (event.key === 'Tab' && profileModal && !profileModal.classList.contains('hidden')) {
@@ -232,6 +238,8 @@ async function loadProfileData() {
     uiLangSelect.value = '';
     autoTitleCheckbox.checked = false;
     clearProfileErrors();
+    // Fields are being refilled; no baseline until the saved values arrive.
+    window.UnsavedChanges.clear(profileModalPanel);
 
     // Populate transcription language dropdown
     while (langSelect.options.length > 0) langSelect.remove(0);
@@ -314,6 +322,9 @@ async function loadProfileData() {
     } catch (error) {
         window.logger.error(profileLogPrefix, 'Error fetching profile data:', error);
         window.showNotification(`Error loading profile: ${error.message}`, 'error', 6000, false);
+    } finally {
+        // Baseline for the unsaved-changes check: the values the user starts editing from.
+        window.UnsavedChanges.snapshot(profileModalPanel);
     }
 }
 

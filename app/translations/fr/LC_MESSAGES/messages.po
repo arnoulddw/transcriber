@@ -1225,6 +1225,10 @@ msgstr "Prompt :"
 msgid "Workflow Error"
 msgstr "Erreur de Workflow"
 
+#: app/templates/layout/scripts/base_bootstrap.html:45
+msgid "You have unsaved changes. Discard them?"
+msgstr "Vous avez des modifications non enregistrées. Voulez-vous les abandonner ?"
+
 #: app/templates/index.html:276
 msgid "Attempted:"
 msgstr "Tentative :"

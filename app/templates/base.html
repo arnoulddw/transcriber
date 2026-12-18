@@ -248,6 +248,7 @@
     {% block scripts %}
         {# Common scripts loaded after DOMContentLoaded and global vars setup #}
         <script src="{{ url_for('static', filename='js/main_utils.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/unsaved_changes.js') }}"></script>
         <script src="{{ url_for('static', filename='js/localization.js') }}"></script>
         <script src="{{ url_for('static', filename='js/quota_utils.js') }}"></script>
         <script src="{{ url_for('static', filename='js/main_init.js') }}"></script>

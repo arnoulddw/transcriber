@@ -1114,6 +1114,10 @@ msgstr ""
 msgid "Workflow Error"
 msgstr ""
 
+#: app/templates/layout/scripts/base_bootstrap.html:45
+msgid "You have unsaved changes. Discard them?"
+msgstr ""
+
 #: app/templates/index.html:276
 msgid "Attempted:"
 msgstr ""

@@ -757,3 +757,24 @@ def test_key_save_and_delete_refresh_the_model_catalog_globals():
     # Both mutating flows must refresh the globals, chained after the
     # key-status refetch.
     assert script.count("return fetchApiKeyStatus()\n            .then(() => refreshModelCatalogGlobals());") == 2
+
+
+def test_every_modal_asks_before_discarding_unsaved_changes():
+    """User-initiated closes (X, Cancel, backdrop, Escape) go through the shared guard."""
+    templates = Path("app/templates")
+    modal_ids = set()
+    for template in templates.rglob("*.html"):
+        modal_ids.update(re.findall(r"ui\.modal_shell\('(\w+)Modal'", template.read_text(encoding="utf-8")))
+    assert modal_ids == {"profile", "editPrompt", "workflow", "apiKey"}
+
+    scripts = "\n".join(path.read_text(encoding="utf-8") for path in Path("app/static/js").glob("*.js"))
+    for modal in modal_ids:
+        name = modal[0].upper() + modal[1:]
+        close, request = f"close{name}ModalDialog", f"requestClose{name}ModalDialog"
+        assert f"addEventListener('click', {close})" not in scripts, f"{modal}: click closes without the guard"
+        assert scripts.count(f"addEventListener('click', {request})") == 2, f"{modal}: buttons + backdrop"
+        assert re.search(r"event\.key === 'Escape'[^\n]*\n\s*" + request + r"\(\);", scripts), f"{modal}: Escape"
+        assert f"window.UnsavedChanges.snapshot({modal}ModalPanel" in scripts, f"{modal}: no baseline taken"
+
+    base = (templates / "base.html").read_text(encoding="utf-8")
+    assert base.index("js/unsaved_changes.js") < base.index("js/workflow_modal.js")
