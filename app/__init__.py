@@ -522,15 +522,9 @@ def create_app(config_class=Config) -> Flask:
 
             # ``initial_key_status`` already contains the admin-configured
             # models shared with users who cannot manage their own keys.
-            effective_key_status = dict(initial_key_status)
-            for service in ('openai', 'assemblyai', 'gemini', 'openrouter'):
-                effective_key_status[service] = bool(
-                    effective_key_status.get(service)
-                    or app.config.get(f'{service.upper()}_API_KEY')
-                )
             llm_model_catalog = llm_catalog_model.filter_models_by_api_key_status(
                 llm_model_catalog,
-                effective_key_status,
+                access_service.merge_env_provider_keys(initial_key_status),
                 allow_provider_wide=not is_multi,
             )
 

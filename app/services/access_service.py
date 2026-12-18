@@ -234,13 +234,16 @@ def access_context(user) -> Dict[str, Any]:
 
 # --- API keys ---------------------------------------------------------------
 
+def env_provider_key(provider: str) -> Optional[str]:
+    """The provider key from the environment (.env), if one is set."""
+    return current_app.config.get(f'{provider.upper()}_API_KEY') or None
+
+
 def merge_env_provider_keys(status: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Mark providers with an environment key as available (personal mode)."""
+    """Mark providers with an environment key as available."""
     merged = dict(status or {})
     for provider in PROVIDERS:
-        merged[provider] = bool(
-            merged.get(provider) or current_app.config.get(f'{provider.upper()}_API_KEY')
-        )
+        merged[provider] = bool(merged.get(provider) or env_provider_key(provider))
     return merged
 
 

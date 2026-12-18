@@ -347,20 +347,7 @@ def _release_openrouter_chunk_claim(session_id: str, sequence: int) -> None:
 
 
 def _resolve_provider_api_key(user, provider: str, model: Optional[str] = None) -> str:
-    api_key = user_service.get_decrypted_api_key(user.id, provider, model)
-    if api_key:
-        return api_key
-    if access_service.is_team_mode():
-        if check_permission(user, "allow_api_key_management"):
-            raise MissingApiKeyError(_("%(provider)s API key is not configured.", provider=provider.title()))
-        api_key = user_service.get_admin_decrypted_api_key(provider, model)
-        if api_key:
-            return api_key
-    # Personal mode (or no admin key): fall back to the .env key.
-    api_key = current_app.config.get(f"{provider.upper()}_API_KEY")
-    if not api_key:
-        raise MissingApiKeyError(_("%(provider)s API key is not configured.", provider=provider.title()))
-    return api_key
+    return user_service.resolve_provider_api_key(user, provider, model)
 
 
 def _resolve_openai_api_key(user, model: Optional[str] = None) -> str:

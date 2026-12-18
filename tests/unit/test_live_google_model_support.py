@@ -24,6 +24,7 @@ def test_gemini_live_model_resolves_to_gemini_and_serves_websocket_session(monke
     monkeypatch.setattr(service, "_resolve_provider_api_key", lambda *_: "k")
     # Personal-mode owner: admin role, every live permission granted.
     monkeypatch.setattr(service, "check_permission", MagicMock(return_value=True))
+    monkeypatch.setattr(service.user_service, "check_permission", service.check_permission)
     monkeypatch.setattr(service.user_service, "get_user_api_key_status", MagicMock(return_value={}))
     monkeypatch.setattr(
         service.role_model,
@@ -90,6 +91,7 @@ def test_live_provider_api_key_lookup_is_model_scoped(monkeypatch):
     Babel(app)
     user = SimpleNamespace(id=7)
     monkeypatch.setattr(service, "check_permission", lambda *_: True)
+    monkeypatch.setattr(service.user_service, "check_permission", lambda *_: True)
     monkeypatch.setattr(service.user_service, "get_decrypted_api_key", lambda *_: None)
 
     with app.app_context():
@@ -107,6 +109,7 @@ def test_live_provider_api_key_uses_admin_model_key_without_user_key_management(
     Babel(app)
     user = SimpleNamespace(id=7)
     monkeypatch.setattr(service, "check_permission", lambda *_: False)
+    monkeypatch.setattr(service.user_service, "check_permission", lambda *_: False)
     monkeypatch.setattr(service.user_service, "get_decrypted_api_key", lambda *_: None)
     get_admin_key = MagicMock(return_value="admin-model-key")
     monkeypatch.setattr(service.user_service, "get_admin_decrypted_api_key", get_admin_key)

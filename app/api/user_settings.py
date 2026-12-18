@@ -330,15 +330,9 @@ def get_model_catalog():
         live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
 
         llm_model_catalog = llm_catalog_model.get_active_models()
-        effective_key_status = dict(initial_key_status)
-        for service in ('openai', 'assemblyai', 'gemini', 'openrouter'):
-            effective_key_status[service] = bool(
-                effective_key_status.get(service)
-                or current_app.config.get(f'{service.upper()}_API_KEY')
-            )
         llm_model_catalog = llm_catalog_model.filter_models_by_api_key_status(
             llm_model_catalog,
-            effective_key_status,
+            access_service.merge_env_provider_keys(initial_key_status),
             allow_provider_wide=not is_multi,
         )
 

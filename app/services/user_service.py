@@ -13,6 +13,7 @@ from cryptography.fernet import InvalidToken
 from flask import current_app
 
 # Import model and User class
+from app.core.decorators import check_permission
 from app.models import user as user_model 
 from app.models import user_api_key as user_api_key_model
 from app.models import public_api_key as public_api_key_model
@@ -375,6 +376,39 @@ def get_decrypted_api_key(
     except Exception as e:
         logger.error(f"Unexpected error getting API key for service '{service}': {e}", exc_info=True)
         return None
+
+
+def resolve_provider_api_key(user: Any, provider: str, model: Optional[str] = None) -> str:
+    """Return the key that pays for a transcription or live call to ``provider``.
+
+    One rule for every caller:
+    1. The user's own saved key.
+    2. Team mode: a user who may manage keys must have saved one. Other users
+       use the exact model key an admin configured.
+    3. The provider key from the environment (.env).
+
+    Raises MissingApiKeyError when no key applies. A stored key that cannot be
+    decrypted raises ApiKeyDecryptionError instead of silently using another key.
+    """
+    from flask_babel import gettext as _
+    from app.services import access_service
+
+    missing = MissingApiKeyError(
+        _("%(provider)s API key is not configured.", provider=provider.title())
+    )
+    api_key = get_decrypted_api_key(user.id, provider, model)
+    if api_key:
+        return api_key
+    if access_service.is_team_mode():
+        if check_permission(user, 'allow_api_key_management'):
+            raise missing
+        api_key = get_admin_decrypted_api_key(provider, model)
+        if api_key:
+            return api_key
+    api_key = access_service.env_provider_key(provider)
+    if not api_key:
+        raise missing
+    return api_key
 
 
 def get_admin_decrypted_api_key(

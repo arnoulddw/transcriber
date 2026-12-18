@@ -33,6 +33,18 @@ class LlmServiceError(Exception):
     pass
 
 
+def _key_service_for_provider(provider_name: str) -> Optional[str]:
+    """Map an LLM provider name to the API-key service that pays for it."""
+    name = provider_name.upper()
+    if name.startswith("OPENROUTER"):
+        return "openrouter"
+    if name.startswith("GEMINI"):
+        return "gemini"
+    if name.startswith(("OPENAI", "GPT")):
+        return "openai"
+    return None
+
+
 def get_provider_for_model_code(model_code: Optional[str]) -> Optional[str]:
     """
     Resolves the configured LLM provider for a given model code.
@@ -182,15 +194,8 @@ def generate_text_via_llm(
 
         if user_id is not None and user_can_manage_keys:
             # --- END MODIFICATION ---
-            key_service_name: Optional[str] = None
+            key_service_name = _key_service_for_provider(provider_name)
             logger.debug(f"Checking for user-specific key for provider: {provider_name}")
-            if provider_name.upper().startswith("OPENROUTER"):
-                key_service_name = "openrouter"
-            elif provider_name.upper().startswith("GEMINI"):
-                key_service_name = "gemini"
-            elif provider_name.upper().startswith("OPENAI") or provider_name.upper().startswith("GPT"):
-                key_service_name = "openai"
-            # Add other providers as needed
 
             if key_service_name:
                 try:
@@ -217,13 +222,7 @@ def generate_text_via_llm(
         # --- MODIFICATION: Added else for when user cannot manage keys in multi-mode ---
         elif access_service.is_team_mode() and user_id is not None and not user_can_manage_keys:
             logger.debug("User key management disabled for role. Will attempt to use an admin-configured model key.")
-            key_service_name = None
-            if provider_name.upper().startswith("OPENROUTER"):
-                key_service_name = "openrouter"
-            elif provider_name.upper().startswith("GEMINI"):
-                key_service_name = "gemini"
-            elif provider_name.upper().startswith("OPENAI") or provider_name.upper().startswith("GPT"):
-                key_service_name = "openai"
+            key_service_name = _key_service_for_provider(provider_name)
             if key_service_name:
                 try:
                     effective_api_key = user_service.get_admin_decrypted_api_key(
@@ -257,13 +256,9 @@ def generate_text_via_llm(
         # Fallback to global API key if not found for user or in single mode or user key management disabled
         if not effective_api_key:
             logger.debug(f"Checking for global key for provider: {provider_name}")
-            if provider_name.upper().startswith("GEMINI"):
-                effective_api_key = current_app.config.get('GEMINI_API_KEY')
-            elif provider_name.upper().startswith("OPENROUTER"):
-                effective_api_key = current_app.config.get('OPENROUTER_API_KEY')
-            elif provider_name.upper().startswith("OPENAI") or provider_name.upper().startswith("GPT"):
-                effective_api_key = current_app.config.get('OPENAI_API_KEY')
-            # Add other providers...
+            key_service_name = _key_service_for_provider(provider_name)
+            if key_service_name:
+                effective_api_key = access_service.env_provider_key(key_service_name)
             if effective_api_key:
                 logger.debug(f"Using global API key for '{provider_name}'.")
 
