@@ -23,6 +23,8 @@ Outside Docker Compose, set the MySQL variables in `.env` for your local databas
 
 For CSS development, run `npm run build:css:dev` in a second terminal.
 
+Python dependencies: add direct dependencies to `requirements.in`, then regenerate the pinned lock with `uv pip compile requirements.in --python-version 3.11 -o requirements.txt`. The image and CI install `requirements.txt`.
+
 To run the containers with your local source instead of the code built into the image, add the development file: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`. It mounts `./app` and `./tests` into the app container, so code changes apply after a restart without a rebuild.
 
 ## CLI commands
@@ -50,7 +52,13 @@ npm ci
 npm run test:js
 ```
 
-Python tests run against a dedicated MySQL test container. Start the main stack first (the test container joins its network):
+Python unit tests need no database or settings:
+
+```bash
+venv/bin/pytest tests/unit
+```
+
+The functional tests in `tests/functional` run against a dedicated MySQL test container. Start the main stack first (the test container joins its network):
 
 ```bash
 docker compose -f tests/docker-compose.test.yml up -d

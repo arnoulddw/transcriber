@@ -9,13 +9,9 @@ from unittest.mock import Mock
 import pytest
 from flask import Flask
 
-# This worktree intentionally does not carry a deployment .env file. Supply
-# the minimum import-time settings needed by app.config for these unit tests.
-os.environ.setdefault("SECRET_KEY", "test-secret")
+# tests/unit/conftest.py supplies the import-time settings; these tests also
+# need a fixed deployment mode.
 os.environ.setdefault("DEPLOYMENT_MODE", "single")
-os.environ.setdefault("MYSQL_USER", "test-user")
-os.environ.setdefault("MYSQL_PASSWORD", "test-password")
-os.environ.setdefault("MYSQL_DB", "test-db")
 
 from app.tasks import cleanup
 from migrations import runner

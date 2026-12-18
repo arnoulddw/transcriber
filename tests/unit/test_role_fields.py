@@ -1,13 +1,6 @@
 """Role fields come from one list in app.models.role; these tests keep the
 form, the admin route and the permission helpers in step with it."""
 
-import os
-
-os.environ.setdefault("SECRET_KEY", "test-secret")
-os.environ.setdefault("MYSQL_USER", "test")
-os.environ.setdefault("MYSQL_PASSWORD", "test")
-os.environ.setdefault("MYSQL_DB", "test_db")
-
 from flask import Flask
 from flask_babel import Babel
 

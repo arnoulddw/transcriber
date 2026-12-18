@@ -1,12 +1,6 @@
-import os
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-
-os.environ.setdefault("SECRET_KEY", "test-secret")
-os.environ.setdefault("MYSQL_USER", "test")
-os.environ.setdefault("MYSQL_PASSWORD", "test")
-os.environ.setdefault("MYSQL_DB", "test_db")
 
 from flask import Flask
 

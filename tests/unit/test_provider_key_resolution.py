@@ -1,12 +1,5 @@
 """One rule decides which key pays for a transcription or live call."""
 
-import os
-
-os.environ.setdefault("SECRET_KEY", "test-secret")
-os.environ.setdefault("MYSQL_USER", "test")
-os.environ.setdefault("MYSQL_PASSWORD", "test")
-os.environ.setdefault("MYSQL_DB", "test_db")
-
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 

@@ -1,12 +1,5 @@
 """Migration files run in date-then-sequence order."""
 
-import os
-
-os.environ.setdefault("SECRET_KEY", "test-secret")
-os.environ.setdefault("MYSQL_USER", "test")
-os.environ.setdefault("MYSQL_PASSWORD", "test")
-os.environ.setdefault("MYSQL_DB", "test_db")
-
 from pathlib import Path
 
 import pytest

@@ -6,13 +6,9 @@ from unittest.mock import Mock, patch
 import pytest
 from werkzeug.datastructures import FileStorage
 
-# This worktree intentionally has no deployment .env file. Keep this service
-# test independent from deployment configuration while importing app modules.
-os.environ.setdefault("SECRET_KEY", "test-secret")
+# tests/unit/conftest.py supplies the import-time settings; keep this service
+# test independent from the deployment mode.
 os.environ.setdefault("DEPLOYMENT_MODE", "single")
-os.environ.setdefault("MYSQL_USER", "test-user")
-os.environ.setdefault("MYSQL_PASSWORD", "test-password")
-os.environ.setdefault("MYSQL_DB", "test-db")
 
 from app.services import transcription_submission_service as submission
 
