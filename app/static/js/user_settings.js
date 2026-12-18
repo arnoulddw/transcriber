@@ -198,7 +198,9 @@ function openApiKeyModalDialog() {
     apiKeyModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden'; // Prevent background scroll
 
-    fetchApiKeyStatus(); // Fetch status when modal opens
+    // Baseline for the unsaved-changes check once the status fetch has filled the form.
+    window.UnsavedChanges.clear(apiKeyModalPanel);
+    fetchApiKeyStatus().finally(() => window.UnsavedChanges.snapshot(apiKeyModalPanel));
 
     // Focus trap
     const focusableElements = Array.from(
@@ -244,6 +246,12 @@ function closeApiKeyModalDialog() {
     window.logger.info(userSettingsLogPrefix, "API Key modal closed.");
 }
 
+// User-initiated close (X, Cancel, backdrop, Escape): ask before dropping edits.
+function requestCloseApiKeyModalDialog() {
+    if (!window.UnsavedChanges.confirmDiscard(apiKeyModalPanel)) return;
+    closeApiKeyModalDialog();
+}
+
 
 document.addEventListener('DOMContentLoaded', function() {
     if (!initializeApiKeyModalElements()) {
@@ -259,11 +267,11 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     apiKeyModalCloseButtons.forEach(button => {
-        button.addEventListener('click', closeApiKeyModalDialog);
+        button.addEventListener('click', requestCloseApiKeyModalDialog);
     });
 
     if (apiKeyModalOverlay) {
-        apiKeyModalOverlay.addEventListener('click', closeApiKeyModalDialog);
+        apiKeyModalOverlay.addEventListener('click', requestCloseApiKeyModalDialog);
     }
 
     if (publicApiKeyForm) {
@@ -287,7 +295,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && apiKeyModal && !apiKeyModal.classList.contains('hidden')) {
-            closeApiKeyModalDialog();
+            requestCloseApiKeyModalDialog();
         }
         // Basic focus trap for Tab key
         if (event.key === 'Tab' && apiKeyModal && !apiKeyModal.classList.contains('hidden')) {

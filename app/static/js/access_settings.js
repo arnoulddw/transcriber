@@ -24,6 +24,9 @@
             if (panel) panel.classList.toggle('hidden', !active);
             if (active && focus) tab.focus();
         });
+        // The footer Save button submits the General form only.
+        const saveButton = document.getElementById('saveProfileBtn');
+        if (saveButton) saveButton.classList.toggle('hidden', name !== 'general');
     }
     window.selectProfileTab = selectProfileTab;
 

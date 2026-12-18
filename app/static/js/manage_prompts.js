@@ -114,6 +114,12 @@ function closeEditPromptModalDialog() {
     window.logger.info(managePromptsLogPrefix, "Edit Prompt modal closed.");
 }
 
+// User-initiated close (X, Cancel, backdrop, Escape): ask before dropping edits.
+function requestCloseEditPromptModalDialog() {
+    if (!window.UnsavedChanges.confirmDiscard(editPromptModalPanel)) return;
+    closeEditPromptModalDialog();
+}
+
 
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize Edit Prompt Modal elements and event listeners
@@ -121,15 +127,15 @@ document.addEventListener('DOMContentLoaded', function() {
         window.logger.warn(managePromptsLogPrefix, "Edit Prompt modal setup skipped due to missing elements.");
     } else {
         editPromptModalCloseButtons.forEach(button => {
-            button.addEventListener('click', closeEditPromptModalDialog);
+            button.addEventListener('click', requestCloseEditPromptModalDialog);
         });
         if (editPromptModalOverlay) {
-            editPromptModalOverlay.addEventListener('click', closeEditPromptModalDialog);
+            editPromptModalOverlay.addEventListener('click', requestCloseEditPromptModalDialog);
         }
         // Keyboard navigation for the modal (Escape key and Tab trapping)
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && editPromptModal && !editPromptModal.classList.contains('hidden')) {
-                closeEditPromptModalDialog();
+                requestCloseEditPromptModalDialog();
             }
             // Basic focus trap for Tab key within the Edit Prompt modal
             if (event.key === 'Tab' && editPromptModal && !editPromptModal.classList.contains('hidden')) {
@@ -554,6 +560,7 @@ function openEditPromptModal(promptId) {
     textInput.style.height = 'auto';
     textInput.style.height = (textInput.scrollHeight) + 'px';
 
+    window.UnsavedChanges.snapshot(editPromptModalPanel);
     openEditPromptModalDialog();
     window.logger.info(logPrefix, "Edit modal opened for workflow:", title, "Color:", color);
 }

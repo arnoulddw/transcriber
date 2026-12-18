@@ -134,9 +134,6 @@
                         {% endif %}
                     </div>
                 </div>
-                <div class="pt-2">
-                    {{ ui.button(_('Save Changes'), variant='primary', type='submit', icon='save', icon_position='end', id='saveProfileBtn') }}
-                </div>
             </form>
             </div>
             <div id="profilePanelAccess" role="tabpanel" aria-labelledby="profileTabAccess" class="hidden space-y-6">
@@ -145,6 +142,7 @@
         </div>
         <div class="modal-footer">
             {{ ui.button(_('Cancel'), variant='muted', id='profileModalCloseButtonFooter') }}
+            {{ ui.button(_('Save Changes'), variant='primary', type='submit', icon='save', icon_position='end', id='saveProfileBtn', attrs='form="profileForm"') }}
         </div>
 {% endcall %}
 {% endif %}

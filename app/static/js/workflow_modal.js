@@ -142,6 +142,12 @@ function closeWorkflowModalDialog() {
     }
 }
 
+// User-initiated close (X, Cancel, backdrop, Escape): ask before dropping edits.
+function requestCloseWorkflowModalDialog() {
+    if (!window.UnsavedChanges.confirmDiscard(workflowModalPanel)) return;
+    closeWorkflowModalDialog();
+}
+
 async function _openWorkflowModal(transcriptionId) {
   if (isWorkflowModalLoading) {
     window.logger.warn(workflowModalLogPrefix, "Workflow modal is already loading data. Ignoring request.");
@@ -214,6 +220,7 @@ async function _openWorkflowModal(transcriptionId) {
     }
 
     updateSelect(promptSelect);
+    window.UnsavedChanges.snapshot(workflowModalPanel);
     openWorkflowModalDialog();
   } catch (error) {
     window.logger.error(workflowModalLogPrefix, "Error fetching workflows for modal:", error);
@@ -221,6 +228,7 @@ async function _openWorkflowModal(transcriptionId) {
     const existingLoadingOption = qs("loading-workflows-option");
     if (existingLoadingOption) existingLoadingOption.remove();
     updateSelect(promptSelect);
+    window.UnsavedChanges.snapshot(workflowModalPanel);
     openWorkflowModalDialog();
   } finally {
     isWorkflowModalLoading = false;
@@ -452,14 +460,14 @@ document.addEventListener("DOMContentLoaded", function () {
       window.logger.warn(logPrefix, "Workflow modal setup skipped due to missing elements.");
   } else {
       workflowModalCloseButtons.forEach(button => {
-          button.addEventListener('click', closeWorkflowModalDialog);
+          button.addEventListener('click', requestCloseWorkflowModalDialog);
       });
       if (workflowModalOverlay) {
-          workflowModalOverlay.addEventListener('click', closeWorkflowModalDialog);
+          workflowModalOverlay.addEventListener('click', requestCloseWorkflowModalDialog);
       }
       document.addEventListener('keydown', (event) => {
           if (event.key === 'Escape' && workflowModal && !workflowModal.classList.contains('hidden')) {
-              closeWorkflowModalDialog();
+              requestCloseWorkflowModalDialog();
           }
           if (event.key === 'Tab' && workflowModal && !workflowModal.classList.contains('hidden')) {
                 const focusableElements = Array.from(

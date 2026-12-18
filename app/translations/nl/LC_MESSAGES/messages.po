@@ -1218,6 +1218,10 @@ msgstr "Prompt:"
 msgid "Workflow Error"
 msgstr "Workflow Fout"
 
+#: app/templates/layout/scripts/base_bootstrap.html:45
+msgid "You have unsaved changes. Discard them?"
+msgstr "Je hebt niet-opgeslagen wijzigingen. Wil je ze verwerpen?"
+
 #: app/templates/index.html:276
 msgid "Attempted:"
 msgstr "Geprobeerd:"
