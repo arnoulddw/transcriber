@@ -379,7 +379,7 @@ def get_decrypted_api_key(
 
 
 def resolve_provider_api_key(user: Any, provider: str, model: Optional[str] = None) -> str:
-    """Return the key that pays for a transcription or live call to ``provider``.
+    """Return the key that pays for a transcription, live or AI-model call to ``provider``.
 
     One rule for every caller:
     1. The user's own saved key.
@@ -393,21 +393,23 @@ def resolve_provider_api_key(user: Any, provider: str, model: Optional[str] = No
     from flask_babel import gettext as _
     from app.services import access_service
 
-    missing = MissingApiKeyError(
-        _("%(provider)s API key is not configured.", provider=provider.title())
-    )
+    def missing() -> MissingApiKeyError:
+        return MissingApiKeyError(
+            _("%(provider)s API key is not configured.", provider=provider.title())
+        )
+
     api_key = get_decrypted_api_key(user.id, provider, model)
     if api_key:
         return api_key
     if access_service.is_team_mode():
         if check_permission(user, 'allow_api_key_management'):
-            raise missing
+            raise missing()
         api_key = get_admin_decrypted_api_key(provider, model)
         if api_key:
             return api_key
     api_key = access_service.env_provider_key(provider)
     if not api_key:
-        raise missing
+        raise missing()
     return api_key
 
 

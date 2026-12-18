@@ -60,7 +60,7 @@ def test_get_admin_decrypted_api_key_raises_on_undecryptable_key():
 
 def test_llm_service_does_not_fall_back_to_global_key_when_user_key_is_broken():
     app = _app()
-    user = SimpleNamespace(id=7, role=object())
+    user = SimpleNamespace(id=7, role=object(), is_authenticated=True)
     user.has_permission = lambda permission: permission == "allow_api_key_management"
 
     with app.app_context(), patch.object(
@@ -77,13 +77,13 @@ def test_llm_service_does_not_fall_back_to_global_key_when_user_key_is_broken():
                 user_id=7,
             )
 
-    get_key.assert_called_once_with(7, "openai")
+    get_key.assert_called_once_with(7, "openai", None)
 
 
 def test_missing_key_still_returns_none_and_falls_back():
     """A genuinely absent key keeps the existing fallback behaviour."""
     app = _app()
-    user = SimpleNamespace(id=7, role=object())
+    user = SimpleNamespace(id=7, role=object(), is_authenticated=True)
     user.has_permission = lambda permission: False  # no key management
 
     client = Mock()

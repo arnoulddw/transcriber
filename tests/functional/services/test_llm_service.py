@@ -1,10 +1,12 @@
 # tests/functional/services/test_llm_service.py
 # Contains functional tests for the LLM service.
 
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import patch, MagicMock, PropertyMock
 
-from app.services import llm_service
+from app.services import llm_service, user_service
 from app.services.api_clients.exceptions import LlmConfigurationError, LlmApiError, LlmSafetyError
 from app.services.pricing_service import PricingServiceError
 from app.models.user import User
@@ -45,11 +47,13 @@ def mock_dependencies(monkeypatch, app):
     mock_get_llm_client = MagicMock(return_value=mock_llm_client)
     monkeypatch.setattr('app.services.llm_service.get_llm_client', mock_get_llm_client)
 
-    # Mock user_service
-    mock_user_service = MagicMock()
-    mock_user_service.get_decrypted_api_key.return_value = None # Default to no key
-    mock_user_service.get_admin_decrypted_api_key.return_value = None # Default to no admin key
-    monkeypatch.setattr('app.services.llm_service.user_service', mock_user_service)
+    # Saved-key lookups; the real key rule in user_service decides between them.
+    mock_user_service = SimpleNamespace(
+        get_decrypted_api_key=MagicMock(return_value=None),  # default: no own key
+        get_admin_decrypted_api_key=MagicMock(return_value=None),  # default: no admin key
+    )
+    monkeypatch.setattr(user_service, 'get_decrypted_api_key', mock_user_service.get_decrypted_api_key)
+    monkeypatch.setattr(user_service, 'get_admin_decrypted_api_key', mock_user_service.get_admin_decrypted_api_key)
 
     # Mock user_model
     mock_user_model = MagicMock()
@@ -119,30 +123,42 @@ def test_generate_text_with_user_key(client, mock_dependencies, mock_user_with_k
         result = llm_service.generate_text_via_llm('openai', 'test prompt', user_id=mock_user_with_key_permission.id)
     
     assert result == "Mocked LLM response"
-    mock_dependencies['user_service'].get_decrypted_api_key.assert_called_with(mock_user_with_key_permission.id, 'openai')
+    mock_dependencies['user_service'].get_decrypted_api_key.assert_called_with(mock_user_with_key_permission.id, 'openai', None)
     mock_dependencies['get_llm_client'].assert_called_with('openai', 'user_openai_key', mock_dependencies['config'])
 
-def test_generate_text_fallback_to_global_key_when_user_key_missing(client, mock_dependencies, mock_user_with_key_permission):
+def test_key_managing_user_without_saved_key_fails_in_team_mode(client, mock_dependencies, mock_user_with_key_permission):
     """
-    GIVEN a user with key permissions but no stored key
+    GIVEN team mode and a user who manages their own keys but saved none
     WHEN generate_text_via_llm is called
-    THEN it should fall back to the global API key.
+    THEN it fails instead of billing the .env key (same rule as transcription).
     """
     mock_dependencies['user_model'].get_user_by_id.return_value = mock_user_with_key_permission
-    mock_dependencies['user_service'].get_decrypted_api_key.return_value = None # No key for user
+
+    with client.application.app_context():
+        with pytest.raises(LlmConfigurationError, match="Gemini API key is not configured"):
+            llm_service.generate_text_via_llm('gemini', 'test prompt', user_id=mock_user_with_key_permission.id)
+
+    mock_dependencies['user_service'].get_decrypted_api_key.assert_called_with(mock_user_with_key_permission.id, 'gemini', None)
+    mock_dependencies['get_llm_client'].assert_not_called()
+
+
+def test_personal_mode_falls_back_to_env_key_when_user_key_missing(client, mock_dependencies, mock_user_with_key_permission):
+    """In personal mode the .env key is the owner's key, so it is used."""
+    mock_dependencies['config']['DEPLOYMENT_MODE'] = 'single'
+    mock_dependencies['user_model'].get_user_by_id.return_value = mock_user_with_key_permission
 
     with client.application.app_context():
         result = llm_service.generate_text_via_llm('gemini', 'test prompt', user_id=mock_user_with_key_permission.id)
-    
+
     assert result == "Mocked LLM response"
-    mock_dependencies['user_service'].get_decrypted_api_key.assert_called_with(mock_user_with_key_permission.id, 'gemini')
     mock_dependencies['get_llm_client'].assert_called_with('gemini', 'global_gemini_key', mock_dependencies['config'])
+
 
 def test_generate_text_fallback_to_global_key_when_permission_missing(client, mock_dependencies, mock_user):
     """
-    GIVEN a user without key permissions
+    GIVEN team mode and a user who may not manage keys, with no admin model key
     WHEN generate_text_via_llm is called
-    THEN it should not attempt to get a user key and use the global key.
+    THEN it uses the .env key.
     """
     mock_dependencies['user_model'].get_user_by_id.return_value = mock_user
 
@@ -150,8 +166,6 @@ def test_generate_text_fallback_to_global_key_when_permission_missing(client, mo
         result = llm_service.generate_text_via_llm('openai', 'test prompt', user_id=mock_user.id)
 
     assert result == "Mocked LLM response"
-    # Ensure we never tried to fetch the user's key
-    mock_dependencies['user_service'].get_decrypted_api_key.assert_not_called()
     mock_dependencies['get_llm_client'].assert_called_with('openai', 'global_openai_key', mock_dependencies['config'])
 
 

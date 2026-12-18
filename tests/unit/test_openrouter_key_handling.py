@@ -384,6 +384,7 @@ def test_llm_service_passes_requested_openrouter_model_to_key_lookup():
     user = SimpleNamespace(
         id=7,
         role=SimpleNamespace(),
+        is_authenticated=True,
         has_permission=lambda permission: True,
     )
     llm_client = Mock()
