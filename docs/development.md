@@ -27,7 +27,7 @@ To run the containers with your local source instead of the code built into the 
 
 ## CLI commands
 
-On start, the bootstrap step creates the schema, runs migrations, seeds default roles and languages, repairs the model catalog, creates the owner account, and recovers interrupted work. You can also run each step by hand:
+On start, the bootstrap step creates the schema on an empty database, runs migrations, seeds default roles and languages, and creates the owner account. The background worker recovers work that a stopped worker left behind. You can also run each step by hand:
 
 ```bash
 export FLASK_APP=app

@@ -2,7 +2,6 @@
 
 import os
 import logging
-import fcntl # For file locking
 import decimal
 import secrets
 from datetime import datetime, timezone
@@ -32,98 +31,12 @@ from app.models.role import Role
 from app.services import user_service, auth_service, access_service
 from app.core.decorators import has_live_access
 from app.services.auth_service import AuthServiceError
-# --- Import new initialization functions ---
-from app.initialization import (
-    check_initialization_marker,
-    create_initialization_marker,
-    run_initialization_sequence
-)
+from app.initialization import check_initialization_marker
 from app.logging_config import setup_logging, get_logger
 from app.cli import register_cli_commands
 # Import MySQL error class for specific handling if needed later
 from mysql.connector import Error as MySQLError
 
-
-# --- One-time Initialization Management (Using File Lock) ---
-_resources_initialized_in_process = False
-_file_lock_handle = None
-
-def initialize_app_resources(app: Flask):
-    """
-    Handles one-time application initialization (DB, roles, admin) if it is
-    explicitly invoked by an operator or startup process.
-    Uses a non-blocking file lock (fcntl.flock) to ensure only one process succeeds.
-    """
-    global _resources_initialized_in_process, _file_lock_handle
-    logger = get_logger(__name__, component="System:Init")
-
-    is_main_process_or_prod = not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true'
-
-    if not is_main_process_or_prod:
-        logger.debug("Skipping resource initialization in Flask debug reloader sub-process.")
-        return
-
-    if _resources_initialized_in_process:
-        logger.debug("Application resources already initialized in this process. Skipping.")
-        return
-
-    lock_file_path = app.config.get('TASK_LOCK_FILE')
-    if not lock_file_path:
-        logger.error("TASK_LOCK_FILE not configured. Cannot initialize resources safely.")
-        return
-
-    logger.debug(f"Attempting to acquire file lock: {lock_file_path}")
-
-    try:
-        runtime_dir = os.path.dirname(lock_file_path)
-        os.makedirs(runtime_dir, exist_ok=True)
-
-        _file_lock_handle = open(lock_file_path, 'a')
-        fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-        logger.debug("File lock acquired.")
-        initialization_done = False
-        try:
-            with app.app_context():
-                if not check_initialization_marker(app.config):
-                    logger.debug("Initialization marker not found. Running initialization sequence...")
-                    run_initialization_sequence(app)
-                    create_initialization_marker(app.config)
-                    initialization_done = True
-                    logger.info("Initialization sequence completed and marker created.")
-                else:
-                    logger.debug("Initialization marker found. Skipping initialization sequence.")
-                    initialization_done = True
-
-            if initialization_done:
-                _resources_initialized_in_process = True
-                logger.debug("Application resource initialization completed.")
-            else:
-                logger.error("Initialization sequence failed. Background tasks will NOT start.")
-                fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_UN)
-                _file_lock_handle.close()
-                _file_lock_handle = None
-
-        except Exception as e:
-            logger.critical(f"CRITICAL ERROR during initialization or task startup after acquiring lock: {e}", exc_info=True)
-            try:
-                fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_UN)
-                _file_lock_handle.close()
-                _file_lock_handle = None
-            except Exception as lock_release_err:
-                logger.error(f"Failed to release lock after error: {lock_release_err}")
-
-    except BlockingIOError:
-        logger.debug("File lock already held by another process. Skipping resource initialization.")
-        if _file_lock_handle:
-            _file_lock_handle.close()
-            _file_lock_handle = None
-    except Exception as e:
-        logger.error(f"Error acquiring file lock: {e}", exc_info=True)
-        if _file_lock_handle:
-            try: _file_lock_handle.close()
-            except Exception: pass
-            _file_lock_handle = None
 
 # --- Timezone Formatting Filter ---
 def format_datetime_tz(value, format=None): # format arg is now ignored
@@ -696,12 +609,6 @@ def create_app(config_class=Config) -> Flask:
         error_message = _('File is too large. The maximum allowed file size is %(size)sMB.', size=max_size_mb)
         return jsonify({'error': error_message, 'code': 'SIZE_LIMIT_EXCEEDED'}), 413
 
-
-    # --- MODIFIED: REMOVED automatic initialization call ---
-    # Initialization is now handled by the test runner or a production startup script.
-    # initialize_app_resources(app)
-
-    # --- MODIFIED: REMOVED old locale selector definition ---
 
     register_cli_commands(app)
     _sys_logger.info("Application initialization complete.")

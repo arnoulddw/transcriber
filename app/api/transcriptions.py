@@ -34,7 +34,7 @@ from app.services import access_service
 from app.services.api_clients.exceptions import TranscriptionApiError
 from app.core.decorators import check_permission
 from app.extensions import limiter, build_user_limit_key, csrf
-from app.tasks.transcription_queue import maybe_recover_abandoned_jobs, submit_transcription_job
+from app.tasks.transcription_queue import submit_transcription_job
 # --- ADDED: Import Optional ---
 from typing import Any, Dict, Optional, Tuple
 # --- END ADDED ---
@@ -403,7 +403,6 @@ def get_public_transcription_status(job_id):
     log_prefix = f"[API:PublicProgress:JOB:{short_job_id}:User:{user_id}]"
 
     try:
-        maybe_recover_abandoned_jobs(current_app._get_current_object())
         job_data = transcription_model.get_transcription_by_id(job_id, user_id)
 
         if not job_data:
@@ -599,7 +598,6 @@ def get_progress(job_id):
     log_prefix = f"[API:Progress:JOB:{short_job_id}:User:{user_id}]"
 
     try:
-        maybe_recover_abandoned_jobs(current_app._get_current_object())
         job_data = transcription_model.get_transcription_by_id(job_id, user_id)
 
         if not job_data:
@@ -692,7 +690,6 @@ def get_progress(job_id):
 def get_active_transcriptions():
     """Return unfinished jobs so progress reconnects after refresh."""
     try:
-        maybe_recover_abandoned_jobs(current_app._get_current_object())
         jobs = transcription_model.get_active_transcriptions(current_user.id)
         return jsonify([
             {

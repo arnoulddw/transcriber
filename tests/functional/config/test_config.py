@@ -63,7 +63,6 @@ class TestConfig:
     os.makedirs(TEMP_UPLOADS_DIR, exist_ok=True)
 
     # --- FIX: Explicitly define lock and marker files for tests ---
-    TASK_LOCK_FILE = os.path.join(RUNTIME_DIR, 'transcriber_task.lock')
     INIT_MARKER_FILE = os.path.join(RUNTIME_DIR, '.initialized')
     
     # Simplified provider/language config for tests

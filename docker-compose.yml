@@ -88,9 +88,6 @@ services:
       # --- Logging ---
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
-      # --- Runtime State / Markers ---
-      # TASK_LOCK_FILE is defined in config.py using RUNTIME_DIR, no need to set here if using defaults
-
       # --- Security Settings ---
       BCRYPT_LOG_ROUNDS: ${BCRYPT_LOG_ROUNDS:-12}
       RATELIMIT_DEFAULT: ${RATELIMIT_DEFAULT:-600 per minute;10000 per day}
@@ -127,7 +124,6 @@ services:
 
       # --- Transcription Performance ---
       TRANSCRIPTION_MAX_CONCURRENT_JOBS: ${TRANSCRIPTION_MAX_CONCURRENT_JOBS:-2}
-      TRANSCRIPTION_SLOT_POLL_SECONDS: ${TRANSCRIPTION_SLOT_POLL_SECONDS:-2}
       TRANSCRIPTION_ABANDONED_JOB_SECONDS: ${TRANSCRIPTION_ABANDONED_JOB_SECONDS:-300}
       TRANSCRIPTION_WORKERS: ${TRANSCRIPTION_WORKERS:-4}
 

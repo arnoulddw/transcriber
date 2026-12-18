@@ -139,7 +139,6 @@ def test_empty_database_uses_model_baseline_initializers(monkeypatch):
     monkeypatch.setattr(initialization.user_api_key_model, "init_db_command", lambda: calls.append("user_api_keys"))
     monkeypatch.setattr(initialization.public_api_key_model, "init_db_command", lambda: calls.append("public_api_keys"))
     monkeypatch.setattr(initialization.transcription_model, "init_db_command", lambda: calls.append("transcriptions"))
-    monkeypatch.setattr(initialization.transcription_job_lease_model, "init_db_command", lambda: calls.append("leases"))
     monkeypatch.setattr(initialization.live_session_model, "init_db_command", lambda: calls.append("live_sessions"))
     monkeypatch.setattr(initialization.template_prompt_model, "init_db_command", lambda: calls.append("templates"))
     monkeypatch.setattr(initialization.user_prompt_model, "init_db_command", lambda: calls.append("user_prompts"))
@@ -159,7 +158,6 @@ def test_empty_database_uses_model_baseline_initializers(monkeypatch):
         "user_api_keys",
         "public_api_keys",
         "transcriptions",
-        "leases",
         "live_sessions",
         "background_jobs",
         "templates",
