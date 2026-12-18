@@ -1,8 +1,5 @@
 # Specifies intentionally untracked files for Git
 
-# Docker related
-.dockerignore
-
 # Virtual Environment folders
 venv/
 env/
@@ -73,8 +70,6 @@ coverage.xml
 .tox/
 nosetests.xml
 pytest_output.log
-# Ignore self
-.gitignore
 # Test files and directories
 test-results/
 coverage/

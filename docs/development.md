@@ -6,7 +6,7 @@
 
 ## Local development
 
-Python 3.11, Node.js 18, MySQL 8, and FFmpeg match the container and CI environments.
+Python 3.11, Node.js 22, MySQL 8, and FFmpeg match the container and CI environments.
 
 ```bash
 python3.11 -m venv venv
@@ -22,6 +22,8 @@ flask run --host=0.0.0.0 --port=5004
 Outside Docker Compose, set the MySQL variables in `.env` for your local database (`MYSQL_HOST=localhost`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB`). The MySQL started by Compose is reachable at `127.0.0.1:3307` with the [default credentials](configuration.md#database).
 
 For CSS development, run `npm run build:css:dev` in a second terminal.
+
+To run the containers with your local source instead of the code built into the image, add the development file: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`. It mounts `./app` and `./tests` into the app container, so code changes apply after a restart without a rebuild.
 
 ## CLI commands
 
