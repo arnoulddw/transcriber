@@ -45,7 +45,10 @@ jobs:
           MYSQL_ROOT_PASSWORD: root
         ports:
           - 3306:3306
+        # The functional suite rebuilds the schema for every test; keeping
+        # the data directory in memory makes that ~20x faster.
         options: >-
+          --tmpfs /var/lib/mysql
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
           --health-interval=10s
           --health-timeout=5s
@@ -80,13 +83,8 @@ jobs:
       - name: Run unit tests
         run: pytest tests/unit -q
 
-      - name: Run progress and active transcription API tests
-        run: |
-          pytest -v \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_finished_job \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_processing_job \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_not_found \
-            tests/functional/api/test_transcriptions_api.py::test_get_active_transcriptions_returns_unfinished_jobs
+      - name: Run functional tests
+        run: pytest tests/functional -q
 
   build-and-push:
     needs: [test-javascript, test-python]
