@@ -57,40 +57,9 @@ def get_user_readiness():
         limits = {}
         if user_obj.role: 
             role = user_obj.role 
-            permissions = {
-                'use_api_assemblyai': role.has_permission('use_api_assemblyai'),
-                'use_api_openai': role.has_permission('use_api_openai'),
-                'use_api_openai_whisper': role.has_permission('use_api_openai_whisper'),
-                'use_api_openai_gpt_4o_transcribe': role.has_permission('use_api_openai_gpt_4o_transcribe'),
-                'use_api_openai_live_transcribe': role.has_permission('use_api_openai_live_transcribe'),
-                'use_api_google_gemini': role.has_permission('use_api_google_gemini'),
-                'use_api_google': role.has_permission('use_api_google'),
-                'use_api_openrouter': role.has_permission('use_api_openrouter'),
-                'allow_large_files': role.has_permission('allow_large_files'),
-                'allow_context_prompt': role.has_permission('allow_context_prompt'),
-                'allow_download_transcript': role.has_permission('allow_download_transcript'),
-                'allow_api_key_management': role.has_permission('allow_api_key_management'), 
-                'allow_public_api_access': role.has_permission('allow_public_api_access'),
-                'access_admin_panel': access_service.can_access_admin_panel(user_obj),
-                'allow_workflows': role.has_permission('allow_workflows'), 
-                'manage_workflow_templates': role.has_permission('manage_workflow_templates'), 
-                'allow_auto_title_generation': role.has_permission('allow_auto_title_generation'),
-                'allow_speaker_diarization': role.has_permission('allow_speaker_diarization')
-            }
-            limits = {
-                'limit_daily_cost': role.get_limit('limit_daily_cost'),
-                'limit_weekly_cost': role.get_limit('limit_weekly_cost'),
-                'limit_monthly_cost': role.get_limit('limit_monthly_cost'),
-                'limit_daily_minutes': role.get_limit('limit_daily_minutes'),
-                'limit_weekly_minutes': role.get_limit('limit_weekly_minutes'),
-                'limit_monthly_minutes': role.get_limit('limit_monthly_minutes'),
-                'limit_daily_workflows': role.get_limit('limit_daily_workflows'),
-                'limit_weekly_workflows': role.get_limit('limit_weekly_workflows'),
-                'limit_monthly_workflows': role.get_limit('limit_monthly_workflows'),
-                'limit_daily_live_minutes': role.get_limit('limit_daily_live_minutes'),
-                'limit_weekly_live_minutes': role.get_limit('limit_weekly_live_minutes'),
-                'limit_monthly_live_minutes': role.get_limit('limit_monthly_live_minutes'),
-            }
+            permissions = role.permission_flags()
+            permissions['access_admin_panel'] = access_service.can_access_admin_panel(user_obj)
+            limits = role.usage_limits()
         else:
             logging.warning(f"{log_prefix} User has no role assigned. Permissions/limits will be empty.")
 

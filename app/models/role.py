@@ -7,7 +7,7 @@ import threading
 import time
 from flask import current_app
 from datetime import datetime, timedelta, timezone
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Optional, List, Dict, Any, Sequence, Tuple
 
 from mysql.connector import Error as MySQLError
 from app.database import get_db, get_cursor
@@ -46,6 +46,63 @@ def invalidate_role_cache(role_id: Optional[int] = None) -> None:
         else:
             _role_cache.pop(role_id, None)
 
+# ----- Role field definitions (single source of truth) -----
+
+# Provider-level API access. These are the permissions the app checks.
+PROVIDER_PERMISSION_FIELDS = (
+    'use_api_openai', 'use_api_assemblyai', 'use_api_google', 'use_api_openrouter',
+)
+# Older model-level flags. They still exist as columns and imply their
+# provider permission when a record or submission predates provider fields.
+LEGACY_PROVIDER_ALIASES: Dict[str, Tuple[str, ...]] = {
+    'use_api_openai': (
+        'use_api_openai_whisper',
+        'use_api_openai_gpt_4o_transcribe',
+        'use_api_openai_live_transcribe',
+    ),
+    'use_api_google': ('use_api_google_gemini',),
+}
+LEGACY_PERMISSION_FIELDS = tuple(
+    field for fields in LEGACY_PROVIDER_ALIASES.values() for field in fields
+)
+FEATURE_PERMISSION_FIELDS = (
+    'access_admin_panel', 'allow_large_files', 'allow_context_prompt',
+    'allow_api_key_management', 'allow_public_api_access', 'allow_download_transcript',
+    'allow_workflows', 'manage_workflow_templates', 'allow_auto_title_generation',
+    'allow_speaker_diarization',
+)
+BOOLEAN_FIELDS = PROVIDER_PERMISSION_FIELDS + LEGACY_PERMISSION_FIELDS + FEATURE_PERMISSION_FIELDS
+DEFAULT_MODEL_FIELDS = (
+    'default_transcription_model', 'default_title_generation_model',
+    'default_workflow_model', 'default_live_transcription_model',
+)
+FLOAT_LIMIT_FIELDS = ('limit_daily_cost', 'limit_weekly_cost', 'limit_monthly_cost')
+INT_LIMIT_FIELDS = (
+    'limit_daily_minutes', 'limit_weekly_minutes', 'limit_monthly_minutes',
+    'limit_daily_workflows', 'limit_weekly_workflows', 'limit_monthly_workflows',
+    'limit_daily_live_minutes', 'limit_weekly_live_minutes', 'limit_monthly_live_minutes',
+    'max_history_items', 'history_retention_days',
+)
+# Every role column besides id, name, description and timestamps.
+ROLE_SETTING_FIELDS = BOOLEAN_FIELDS + DEFAULT_MODEL_FIELDS + FLOAT_LIMIT_FIELDS + INT_LIMIT_FIELDS
+_PERMISSION_ALIAS_TARGET = {
+    legacy: provider
+    for provider, legacy_fields in LEGACY_PROVIDER_ALIASES.items()
+    for legacy in legacy_fields
+}
+
+
+def apply_legacy_provider_aliases(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Derive missing provider permissions from legacy model-level flags.
+
+    An explicitly supplied provider permission always wins.
+    """
+    for provider_field, legacy_fields in LEGACY_PROVIDER_ALIASES.items():
+        if provider_field not in data:
+            data[provider_field] = any(bool(data.get(field)) for field in legacy_fields)
+    return data
+
+
 # ----- Helper Functions -----
 
 def _column_exists(cursor, table: str, column: str) -> bool:
@@ -72,7 +129,7 @@ def _convert_role_field(col: str, value: Any) -> Any:
         return 0
     return value
 
-def _prepare_role_fields(data: Dict[str, Any], fields: List[str]) -> Tuple[List[str], List[Any]]:
+def _prepare_role_fields(data: Dict[str, Any], fields: Sequence[str]) -> Tuple[List[str], List[Any]]:
     columns = []
     values = []
     for col in fields:
@@ -206,44 +263,13 @@ class Role:
         # Legacy rows may not contain provider-level fields. Derive those
         # values only when the new columns are absent; once present they are
         # authoritative and can be explicitly disabled by an administrator.
-        legacy_provider_aliases = {
-            'use_api_openai': (
-                'use_api_openai_whisper',
-                'use_api_openai_gpt_4o_transcribe',
-                'use_api_openai_live_transcribe',
-            ),
-            'use_api_google': ('use_api_google_gemini',),
-        }
-        for provider_field, legacy_fields in legacy_provider_aliases.items():
-            if provider_field not in kwargs:
-                kwargs[provider_field] = any(bool(kwargs.get(field)) for field in legacy_fields)
-        # Process boolean fields
-        bool_fields = [
-            'use_api_openai', 'use_api_assemblyai', 'use_api_google',
-            'use_api_openai_whisper', 'use_api_openai_gpt_4o_transcribe',
-            'use_api_openai_live_transcribe', 'use_api_google_gemini',
-            'use_api_openrouter',
-            'access_admin_panel', 'allow_large_files', 'allow_context_prompt',
-            'allow_api_key_management', 'allow_public_api_access', 'allow_download_transcript', 'allow_workflows',
-            'manage_workflow_templates', 'allow_auto_title_generation', 'allow_speaker_diarization'
-        ]
-        defaults = {field: (1 if field == 'allow_download_transcript' else 0) for field in bool_fields}
-        for field in bool_fields:
-            setattr(self, field, bool(kwargs.get(field, defaults[field])))
-        # Process integer limit fields
-        int_fields = [
-            'limit_daily_minutes', 'limit_weekly_minutes', 'limit_monthly_minutes',
-            'limit_daily_workflows', 'limit_weekly_workflows', 'limit_monthly_workflows',
-            'limit_daily_live_minutes', 'limit_weekly_live_minutes', 'limit_monthly_live_minutes',
-            'max_history_items', 'history_retention_days'
-        ]
-        for field in int_fields:
+        apply_legacy_provider_aliases(kwargs)
+        for field in BOOLEAN_FIELDS:
+            default = 1 if field == 'allow_download_transcript' else 0
+            setattr(self, field, bool(kwargs.get(field, default)))
+        for field in INT_LIMIT_FIELDS:
             setattr(self, field, int(kwargs.get(field, 0)))
-
-        float_fields = [
-            'limit_daily_cost', 'limit_weekly_cost', 'limit_monthly_cost'
-        ]
-        for field in float_fields:
+        for field in FLOAT_LIMIT_FIELDS:
             setattr(self, field, float(kwargs.get(field, 0.0)))
         # Timestamps
         self.created_at = kwargs.get('created_at')
@@ -256,14 +282,20 @@ class Role:
         if not permission_name.startswith(('use_', 'allow_', 'access_', 'manage_')):
             logging.warning(f"Attempted to check non-boolean permission '{permission_name}' with has_permission().")
             return False
-        provider_permission_aliases = {
-            'use_api_openai_whisper': 'use_api_openai',
-            'use_api_openai_gpt_4o_transcribe': 'use_api_openai',
-            'use_api_openai_live_transcribe': 'use_api_openai',
-            'use_api_google_gemini': 'use_api_google',
-        }
-        effective_permission = provider_permission_aliases.get(permission_name, permission_name)
+        effective_permission = _PERMISSION_ALIAS_TARGET.get(permission_name, permission_name)
         return bool(getattr(self, effective_permission, False))
+
+    def permission_flags(self) -> Dict[str, bool]:
+        """Every boolean permission, resolved the same way as has_permission()."""
+        return {field: self.has_permission(field) for field in BOOLEAN_FIELDS}
+
+    def usage_limits(self) -> Dict[str, int | float]:
+        """Every daily/weekly/monthly usage limit."""
+        return {
+            field: getattr(self, field)
+            for field in FLOAT_LIMIT_FIELDS + INT_LIMIT_FIELDS
+            if field.startswith('limit_')
+        }
 
     def get_limit(self, limit_name: str) -> int | float:
         if not limit_name.startswith(('limit_', 'max_', 'history_')):
@@ -281,36 +313,9 @@ def _map_row_to_role(row: Dict[str, Any]) -> Optional[Role]:
             row['max_minutes_total'] = row.pop('max_seconds_total')
         # Keep reads compatible with databases created before provider-level
         # permissions were introduced.
-        if 'use_api_openai' not in row:
-            row['use_api_openai'] = int(any(
-                bool(row.get(field)) for field in (
-                    'use_api_openai_whisper',
-                    'use_api_openai_gpt_4o_transcribe',
-                    'use_api_openai_live_transcribe',
-                )
-            ))
-        if 'use_api_google' not in row:
-            row['use_api_google'] = int(bool(row.get('use_api_google_gemini')))
-        for field in (
-            'use_api_assemblyai', 'use_api_openrouter',
-            'use_api_openai_whisper', 'use_api_openai_gpt_4o_transcribe',
-            'use_api_openai_live_transcribe', 'use_api_google_gemini',
-        ):
-            row.setdefault(field, 0)
-        if 'default_transcription_model' not in row:
-            row['default_transcription_model'] = None
-        if 'default_title_generation_model' not in row:
-            row['default_title_generation_model'] = None
-        if 'default_workflow_model' not in row:
-            row['default_workflow_model'] = None
-        if 'default_live_transcription_model' not in row:
-            row['default_live_transcription_model'] = None
-        if 'allow_auto_title_generation' not in row:
-            row['allow_auto_title_generation'] = 0
-        if 'allow_speaker_diarization' not in row:
-            row['allow_speaker_diarization'] = 0
-        if 'allow_public_api_access' not in row:
-            row['allow_public_api_access'] = 0
+        apply_legacy_provider_aliases(row)
+        for field in DEFAULT_MODEL_FIELDS:
+            row.setdefault(field, None)
         return Role(**row)
     return None
 
@@ -498,42 +503,12 @@ def create_role(name: str, description: Optional[str] = None, permissions: Optio
     Creates a new role in the database.
     Handles renamed limit fields and new workflow fields.
     """
-    permissions = dict(permissions or {})
-    # Keep the public provider-level permission contract compatible with
-    # callers that still submit the legacy model-level flags. Do not override
-    # an explicitly supplied provider permission.
-    if 'use_api_openai' not in permissions:
-        permissions['use_api_openai'] = any(
-            bool(permissions.get(field))
-            for field in (
-                'use_api_openai_whisper',
-                'use_api_openai_gpt_4o_transcribe',
-                'use_api_openai_live_transcribe',
-            )
-        )
-    if 'use_api_google' not in permissions:
-        permissions['use_api_google'] = bool(permissions.get('use_api_google_gemini'))
+    # Callers may still submit the legacy model-level flags.
+    permissions = apply_legacy_provider_aliases(dict(permissions or {}))
     logging.info(f"[DB:Role] create_role called with permissions: {permissions}")
-    valid_permission_columns = [
-        'use_api_openai', 'use_api_assemblyai',
-        'use_api_openai_whisper', 'use_api_openai_gpt_4o_transcribe',
-        'use_api_openai_live_transcribe',
-        'use_api_google', 'use_api_google_gemini',
-        'use_api_openrouter',
-        'access_admin_panel', 'allow_large_files', 'allow_context_prompt',
-        'allow_api_key_management', 'allow_public_api_access', 'allow_download_transcript',
-        'allow_workflows', 'manage_workflow_templates', 'allow_auto_title_generation', 'allow_speaker_diarization',
-        'default_transcription_model', 'default_title_generation_model', 'default_workflow_model', 'default_live_transcription_model',
-        'limit_daily_cost', 'limit_weekly_cost', 'limit_monthly_cost',
-        'limit_daily_minutes', 'limit_weekly_minutes', 'limit_monthly_minutes',
-        'limit_daily_workflows', 'limit_weekly_workflows', 'limit_monthly_workflows',
-        'limit_daily_live_minutes', 'limit_weekly_live_minutes', 'limit_monthly_live_minutes',
-        'max_history_items', 'history_retention_days'
-    ]
-    # --- END MODIFIED ---
     base_columns = ['name', 'description']
     base_values = [name, description]
-    new_columns, new_values = _prepare_role_fields(permissions, valid_permission_columns)
+    new_columns, new_values = _prepare_role_fields(permissions, ROLE_SETTING_FIELDS)
     logging.info(f"[DB:Role] Prepared columns: {new_columns}, values: {new_values}")
     sql_columns = base_columns + new_columns
     sql_values = base_values + new_values
@@ -778,36 +753,8 @@ def update_role(role_id: int, role_data: Dict[str, Any]) -> bool:
     Handles renamed limit fields and new workflow fields.
     """
     log_prefix = f"[DB:Role:Update:{role_id}]"
-    role_data = dict(role_data or {})
-    if 'use_api_openai' not in role_data:
-        role_data['use_api_openai'] = any(
-            bool(role_data.get(field))
-            for field in (
-                'use_api_openai_whisper',
-                'use_api_openai_gpt_4o_transcribe',
-                'use_api_openai_live_transcribe',
-            )
-        )
-    if 'use_api_google' not in role_data:
-        role_data['use_api_google'] = bool(role_data.get('use_api_google_gemini'))
-    updatable_columns = [
-        'name', 'description',
-        'use_api_openai', 'use_api_assemblyai',
-        'use_api_openai_whisper', 'use_api_openai_gpt_4o_transcribe',
-        'use_api_openai_live_transcribe',
-        'use_api_google', 'use_api_google_gemini',
-        'use_api_openrouter',
-        'access_admin_panel', 'allow_large_files', 'allow_context_prompt',
-        'allow_api_key_management', 'allow_public_api_access', 'allow_download_transcript',
-        'allow_workflows', 'manage_workflow_templates', 'allow_auto_title_generation', 'allow_speaker_diarization',
-        'default_transcription_model', 'default_title_generation_model', 'default_workflow_model', 'default_live_transcription_model',
-        'limit_daily_cost', 'limit_weekly_cost', 'limit_monthly_cost',
-        'limit_daily_minutes', 'limit_weekly_minutes', 'limit_monthly_minutes',
-        'limit_daily_workflows', 'limit_weekly_workflows', 'limit_monthly_workflows',
-        'limit_daily_live_minutes', 'limit_weekly_live_minutes', 'limit_monthly_live_minutes',
-        'max_history_items', 'history_retention_days'
-    ]
-    # --- END MODIFIED ---
+    role_data = apply_legacy_provider_aliases(dict(role_data or {}))
+    updatable_columns = ('name', 'description') + ROLE_SETTING_FIELDS
     set_clauses = []
     sql_values = []
     new_columns, new_values = _prepare_role_fields(role_data, updatable_columns)

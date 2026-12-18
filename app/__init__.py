@@ -514,26 +514,8 @@ def create_app(config_class=Config) -> Flask:
             except Exception as e:
                 _ctx_logger.error(f"Error fetching initial key status: {e}", exc_info=True)
             if role:
-                user_permissions = {
-                    'use_api_openai': role.use_api_openai,
-                    'use_api_assemblyai': role.use_api_assemblyai,
-                    'use_api_google': role.use_api_google,
-                    'use_api_openai_whisper': role.use_api_openai_whisper,
-                    'use_api_openai_gpt_4o_transcribe': role.use_api_openai_gpt_4o_transcribe,
-                    'use_api_openai_live_transcribe': role.use_api_openai_live_transcribe,
-                    'use_api_google_gemini': role.use_api_google_gemini,
-                    'use_api_openrouter': role.use_api_openrouter,
-                    'allow_large_files': role.allow_large_files,
-                    'allow_context_prompt': role.allow_context_prompt,
-                    'allow_download_transcript': role.allow_download_transcript,
-                    'allow_api_key_management': role.allow_api_key_management,
-                    'allow_public_api_access': getattr(role, 'allow_public_api_access', False),
-                    'access_admin_panel': access_service.can_access_admin_panel(user),
-                    'allow_workflows': role.allow_workflows,
-                    'manage_workflow_templates': role.manage_workflow_templates,
-                    'allow_auto_title_generation': role.allow_auto_title_generation,
-                    'allow_speaker_diarization': role.allow_speaker_diarization
-                }
+                user_permissions = role.permission_flags()
+                user_permissions['access_admin_panel'] = access_service.can_access_admin_panel(user)
 
             live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
             _update_live_model_context(live_transcription_models)
