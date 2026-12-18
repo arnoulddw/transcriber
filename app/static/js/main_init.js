@@ -135,9 +135,9 @@ async function fetchReadinessData() {
     hasLoggedReadinessCacheHit = false;
     hasLoggedReadinessFetchInProgress = false;
 
-    pendingReadinessPromise = fetch('/api/user/readiness', {
+    pendingReadinessPromise = window.apiFetch('/api/user/readiness', {
         method: 'GET',
-        headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+        headers: { 'Accept': 'application/json' }
     })
     .then(async response => {
         if (response.status === 401) {

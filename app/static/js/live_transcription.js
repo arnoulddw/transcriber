@@ -929,12 +929,11 @@
         }
 
         async function postJson(url, body, keepalive = false) {
-            const response = await fetch(url, {
+            const response = await global.apiFetch(url, {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': global.csrfToken,
                 },
                 body: JSON.stringify(body),
                 keepalive,

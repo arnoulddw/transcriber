@@ -488,11 +488,10 @@ function handleGeneratePublicApiKey(event) {
 
     const formData = new FormData(publicApiKeyForm);
 
-    fetch('/api/user/public-api-key', {
+    window.apiFetch('/api/user/public-api-key', {
         method: 'POST',
         body: formData,
         headers: {
-            'X-CSRFToken': window.csrfToken,
             'Accept': 'application/json'
         }
     })
@@ -534,10 +533,9 @@ function handleRevokePublicApiKey(button) {
     button.disabled = true;
     button.innerHTML = '<span class="spinner inline-block" style="width: 0.8em; height: 0.8em; border-width: .15em;"></span>';
 
-    fetch(`/api/user/public-api-key/${encodeURIComponent(keyId)}`, {
+    window.apiFetch(`/api/user/public-api-key/${encodeURIComponent(keyId)}`, {
         method: 'DELETE',
         headers: {
-            'X-CSRFToken': window.csrfToken,
             'Accept': 'application/json'
         }
     })
@@ -639,9 +637,9 @@ function fetchApiKeyStatus() {
         openrouter: permissions.use_api_openrouter,
     };
 
-    return fetch('/api/user/keys', {
+    return window.apiFetch('/api/user/keys', {
         method: 'GET',
-        headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+        headers: { 'Accept': 'application/json' }
     })
     .then(response => {
         if (response.status === 401) throw new Error('Authentication required (401)');
@@ -690,9 +688,9 @@ function fetchApiKeyStatus() {
  * key-status UI above is already up to date at that point.
  */
 function refreshModelCatalogGlobals() {
-    return fetch('/api/user/model-catalog', {
+    return window.apiFetch('/api/user/model-catalog', {
         method: 'GET',
-        headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+        headers: { 'Accept': 'application/json' }
     })
     .then(response => {
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -766,11 +764,10 @@ function handleApiKeySave(event) {
     // FormData(form) already carries one model_purpose entry per checked box.
     formData.set('openrouter_model_purpose', purposes[0]);
 
-    fetch('/api/user/keys', {
+    window.apiFetch('/api/user/keys', {
         method: 'POST',
         body: formData,
         headers: {
-            'X-CSRFToken': window.csrfToken,
             'Accept': 'application/json'
         }
     })
@@ -863,10 +860,9 @@ function handleApiKeyDelete(button) {
     if (keyId) deleteParams.set('key_id', keyId);
     else if (modelSlug) deleteParams.set('model', modelSlug);
     const deleteUrl = `/api/user/keys/${service}${deleteParams.toString() ? `?${deleteParams.toString()}` : ''}`;
-    fetch(deleteUrl, {
+    window.apiFetch(deleteUrl, {
         method: 'DELETE',
         headers: {
-            'X-CSRFToken': window.csrfToken,
             'Accept': 'application/json'
         }
     })
@@ -913,21 +909,6 @@ function handleApiKeyDelete(button) {
             button.innerHTML = originalIcon;
         }
     });
-}
-
-/**
- * Simple HTML escaping.
- * @param {string} str The string to escape.
- * @returns {string} Escaped string.
- */
- function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 // Node test hook (same pattern as main_utils.js).

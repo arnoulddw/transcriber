@@ -291,9 +291,9 @@ async function loadProfileData() {
 
 
     try {
-        const response = await fetch('/api/user/profile', {
+        const response = await window.apiFetch('/api/user/profile', {
             method: 'GET',
-            headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+            headers: { 'Accept': 'application/json' }
         });
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({ error: `HTTP error ${response.status}` }));
@@ -352,12 +352,11 @@ async function handleProfileSave(event) {
     window.logger.debug(logPrefix, "Sending data:", data);
 
     try {
-        const response = await fetch('/api/user/profile', {
+        const response = await window.apiFetch('/api/user/profile', {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken
+                'Accept': 'application/json'
             },
             body: JSON.stringify(data)
         });
@@ -431,12 +430,11 @@ async function handlePasswordChange(event) {
     const data = Object.fromEntries(formData.entries());
 
     try {
-        const response = await fetch('/api/user/change-password', {
+        const response = await window.apiFetch('/api/user/change-password', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken
+                'Accept': 'application/json'
             },
             body: JSON.stringify(data)
         });
@@ -536,14 +534,4 @@ function clearPasswordErrors() {
         input.classList.remove('border-red-500', 'focus:border-red-500', 'focus:ring-red-500');
         input.classList.add('border-gray-300', 'focus:border-primary', 'focus:ring-primary');
     });
-}
-
-function escapeHtmlProfile(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-          .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#39;");
 }

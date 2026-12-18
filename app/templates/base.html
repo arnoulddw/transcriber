@@ -247,6 +247,8 @@
 
     {% block scripts %}
         {# Common scripts loaded after DOMContentLoaded and global vars setup #}
+        {# http.js first: escapeHtml, getCsrfToken, apiFetch and refreshCsrfToken for every script below #}
+        <script src="{{ url_for('static', filename='js/http.js', v=build_timestamp) if build_timestamp else url_for('static', filename='js/http.js') }}"></script>
         <script src="{{ url_for('static', filename='js/main_utils.js') }}"></script>
         <script src="{{ url_for('static', filename='js/unsaved_changes.js') }}"></script>
         <script src="{{ url_for('static', filename='js/localization.js') }}"></script>
