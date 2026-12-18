@@ -105,23 +105,6 @@ def apply_legacy_provider_aliases(data: Dict[str, Any]) -> Dict[str, Any]:
 
 # ----- Helper Functions -----
 
-def _column_exists(cursor, table: str, column: str) -> bool:
-    cursor.execute(f"SHOW COLUMNS FROM {table} LIKE %s", (column,))
-    exists = cursor.fetchone() is not None
-    cursor.fetchall()  # consume remaining results
-    return exists
-
-def _ensure_column(cursor, table: str, old_col: Optional[str], new_col: str, col_def: str, after: Optional[str] = None, log_prefix: str = "") -> None:
-    if old_col and _column_exists(cursor, table, old_col):
-        logging.info(f"{log_prefix} Found old '{old_col}' column. Renaming to '{new_col}'.")
-        cursor.execute(f"ALTER TABLE {table} CHANGE COLUMN {old_col} {new_col} {col_def}")
-    elif not _column_exists(cursor, table, new_col):
-        extra = ""
-        if after and "AFTER" not in col_def:
-            extra = f" AFTER {after}"
-        logging.info(f"{log_prefix} Adding '{new_col}' column ({col_def}{extra}).")
-        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {new_col} {col_def}{extra}")
-
 def _convert_role_field(col: str, value: Any) -> Any:
     if isinstance(value, bool):
         return 1 if value else 0
@@ -153,53 +136,6 @@ def _safe_close(cursor, log_prefix: str = ""):
     if cursor:
         # The cursor is managed by the application context, so we don't close it here.
         pass
-
-_NORMALIZE_ALLOWED_TABLES = {"roles"}
-_NORMALIZE_ALLOWED_COLUMNS = {"created_at", "updated_at"}
-
-def _normalize_timestamp_column(table: str, column: str, log_prefix: str) -> None:
-    """
-    Converts string/ISO timestamps in a column to MySQL-compatible DATETIME before altering to TIMESTAMP.
-    This avoids ALTER failures on legacy values such as ISO strings with timezone suffixes.
-    """
-    if table not in _NORMALIZE_ALLOWED_TABLES or column not in _NORMALIZE_ALLOWED_COLUMNS:
-        raise ValueError(f"Unexpected table/column in _normalize_timestamp_column: {table}.{column}")
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
-    try:
-        cursor.execute(f"SELECT id, {column} FROM {table} WHERE {column} IS NOT NULL")
-        rows = cursor.fetchall() or []
-        for row in rows:
-            raw = row[column]
-            # Skip if already a datetime object
-            if isinstance(raw, datetime):
-                continue
-            if raw is None:
-                continue
-            raw_str = str(raw)
-            normalized = None
-            try:
-                cleaned = raw_str.rstrip('Z')
-                # If no timezone info, assume UTC
-                if 'T' in cleaned:
-                    normalized = datetime.fromisoformat(cleaned)
-                else:
-                    normalized = datetime.strptime(cleaned, "%Y-%m-%d %H:%M:%S")
-                if normalized.tzinfo is None:
-                    normalized = normalized.replace(tzinfo=timezone.utc)
-            except Exception:
-                logging.warning(f"{log_prefix} Could not parse timestamp '{raw_str}' in {table}.{column} (id={row.get('id')}). Skipping.")
-                continue
-            try:
-                cursor.execute(f"UPDATE {table} SET {column} = %s WHERE id = %s", (normalized, row["id"]))  # nosec: table/column whitelisted above
-            except Exception as update_err:
-                logging.warning(f"{log_prefix} Failed to normalize {table}.{column} for id={row.get('id')}: {update_err}")
-        conn.commit()
-    finally:
-        try:
-            cursor.close()
-        except Exception:
-            pass
 
 # ----- Role Model Definition -----
 
@@ -324,7 +260,6 @@ def init_roles_table() -> None:
     log_prefix = "[DB:Schema:MySQL]"
     logging.info(f"{log_prefix} Checking/Initializing 'roles' table...")
     try:
-        # --- MODIFIED: Added use_api_google_gemini ---
         cursor.execute(
             '''
             CREATE TABLE IF NOT EXISTS roles (
@@ -362,6 +297,12 @@ def init_roles_table() -> None:
                 limit_daily_workflows INT NOT NULL DEFAULT 0,
                 limit_weekly_workflows INT NOT NULL DEFAULT 0,
                 limit_monthly_workflows INT NOT NULL DEFAULT 0,
+                max_transcriptions_monthly INT NOT NULL DEFAULT 0,
+                max_transcriptions_total INT NOT NULL DEFAULT 0,
+                max_minutes_monthly INT NOT NULL DEFAULT 0,
+                max_minutes_total INT NOT NULL DEFAULT 0,
+                max_workflows_monthly INT NOT NULL DEFAULT 0,
+                max_workflows_total INT NOT NULL DEFAULT 0,
                 limit_daily_live_minutes INT NOT NULL DEFAULT 0,
                 limit_weekly_live_minutes INT NOT NULL DEFAULT 0,
                 limit_monthly_live_minutes INT NOT NULL DEFAULT 0,
@@ -373,119 +314,6 @@ def init_roles_table() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             '''
         )
-        # --- END MODIFIED ---
-        _ensure_column(cursor, "roles", None, "max_transcriptions_monthly", "INT NOT NULL DEFAULT 0", after="limit_monthly_workflows", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "max_transcriptions_total", "INT NOT NULL DEFAULT 0", after="max_transcriptions_monthly", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "limit_daily_live_minutes", "INT NOT NULL DEFAULT 0", after="limit_monthly_workflows", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "limit_weekly_live_minutes", "INT NOT NULL DEFAULT 0", after="limit_daily_live_minutes", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "limit_monthly_live_minutes", "INT NOT NULL DEFAULT 0", after="limit_weekly_live_minutes", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", "max_seconds_monthly", "max_minutes_monthly",
-                       "INT NOT NULL DEFAULT 0", after="max_transcriptions_total", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", "max_seconds_total", "max_minutes_total",
-                       "INT NOT NULL DEFAULT 0", after="max_minutes_monthly", log_prefix=log_prefix)
-        new_workflow_columns = {
-            'allow_workflows': "BOOLEAN NOT NULL DEFAULT FALSE AFTER allow_download_transcript",
-            'manage_workflow_templates': "BOOLEAN NOT NULL DEFAULT FALSE AFTER allow_workflows",
-            'max_workflows_monthly': "INT NOT NULL DEFAULT 0 AFTER max_minutes_total",
-            'max_workflows_total': "INT NOT NULL DEFAULT 0 AFTER max_workflows_monthly"
-        }
-        for col_name, col_def in new_workflow_columns.items():
-            _ensure_column(cursor, "roles", None, col_name, col_def, log_prefix=log_prefix)
-
-        _ensure_column(cursor, "roles", None, "allow_public_api_access",
-                       "BOOLEAN NOT NULL DEFAULT FALSE", after="allow_api_key_management", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "allow_auto_title_generation",
-                       "BOOLEAN NOT NULL DEFAULT FALSE", after="manage_workflow_templates", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "allow_speaker_diarization",
-                       "BOOLEAN NOT NULL DEFAULT FALSE", after="allow_auto_title_generation", log_prefix=log_prefix)
-
-        _ensure_column(cursor, "roles", None, "default_transcription_model",
-                       "VARCHAR(255) DEFAULT NULL", after="description", log_prefix=log_prefix)
-        cursor.execute("SHOW COLUMNS FROM roles LIKE 'default_transcription_model'")
-        transcription_model_column = cursor.fetchone()
-        cursor.fetchall()
-        transcription_model_type = transcription_model_column.get('Type', '') if isinstance(transcription_model_column, dict) else (transcription_model_column[1] if transcription_model_column and len(transcription_model_column) > 1 else '')
-        if '255' not in str(transcription_model_type):
-            logging.info(f"{log_prefix} Widening 'default_transcription_model' for provider-qualified model keys.")
-            cursor.execute("ALTER TABLE roles MODIFY COLUMN default_transcription_model VARCHAR(255) DEFAULT NULL")
-        _ensure_column(cursor, "roles", None, "default_title_generation_model",
-                       "VARCHAR(100) DEFAULT NULL", after="default_transcription_model", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "default_workflow_model",
-                       "VARCHAR(100) DEFAULT NULL", after="default_title_generation_model", log_prefix=log_prefix)
-        _ensure_column(cursor, "roles", None, "default_live_transcription_model",
-                       "VARCHAR(255) DEFAULT NULL", after="default_workflow_model", log_prefix=log_prefix)
-        cursor.execute("SHOW COLUMNS FROM roles LIKE 'default_live_transcription_model'")
-        live_model_column = cursor.fetchone()
-        cursor.fetchall()
-        live_model_type = live_model_column.get('Type', '') if isinstance(live_model_column, dict) else (live_model_column[1] if live_model_column and len(live_model_column) > 1 else '')
-        if '255' not in str(live_model_type):
-            logging.info(f"{log_prefix} Widening 'default_live_transcription_model' for provider-qualified model keys.")
-            cursor.execute("ALTER TABLE roles MODIFY COLUMN default_live_transcription_model VARCHAR(255) DEFAULT NULL")
-
-        openai_permission_exists = _column_exists(cursor, "roles", "use_api_openai")
-        _ensure_column(
-            cursor, "roles", None, "use_api_openai",
-            "BOOLEAN NOT NULL DEFAULT FALSE", after="default_workflow_model", log_prefix=log_prefix
-        )
-        if not openai_permission_exists:
-            cursor.execute(
-                """
-                UPDATE roles
-                SET use_api_openai = (
-                    use_api_openai_whisper
-                    OR use_api_openai_gpt_4o_transcribe
-                    OR use_api_openai_live_transcribe
-                )
-                """
-            )
-
-        cursor.execute("SHOW COLUMNS FROM roles LIKE 'use_api_openai_live_transcribe'")
-        live_permission_exists = cursor.fetchone()
-        cursor.fetchall()
-        _ensure_column(cursor, "roles", None, "use_api_openai_live_transcribe",
-                       "BOOLEAN NOT NULL DEFAULT FALSE", after="use_api_openai_gpt_4o_transcribe", log_prefix=log_prefix)
-        if not live_permission_exists:
-            cursor.execute(
-                "UPDATE roles SET use_api_openai_live_transcribe = TRUE WHERE name = 'admin'"
-            )
-
-        # --- MODIFIED: Add use_api_google_gemini column idempotently ---
-        _ensure_column(cursor, "roles", None, "use_api_google_gemini",
-                       "BOOLEAN NOT NULL DEFAULT FALSE", after="use_api_openai_live_transcribe", log_prefix=log_prefix)
-        google_permission_exists = _column_exists(cursor, "roles", "use_api_google")
-        _ensure_column(
-            cursor, "roles", None, "use_api_google",
-            "BOOLEAN NOT NULL DEFAULT FALSE", after="use_api_openai_live_transcribe", log_prefix=log_prefix
-        )
-        if not google_permission_exists:
-            cursor.execute("UPDATE roles SET use_api_google = use_api_google_gemini")
-        _ensure_column(
-            cursor, "roles", None, "use_api_openrouter",
-            "BOOLEAN NOT NULL DEFAULT FALSE",
-            after="use_api_google_gemini",
-            log_prefix=log_prefix,
-        )
-        # --- END MODIFIED ---
-
-        # Normalize timestamp columns
-        cursor.execute("SHOW COLUMNS FROM roles LIKE 'created_at'")
-        created_at_col = cursor.fetchone()
-        cursor.fetchall()
-        created_at_type = (created_at_col.get('Type') if isinstance(created_at_col, dict) else (created_at_col[1] if created_at_col else "")).lower()
-        if created_at_col and 'timestamp' not in created_at_type:
-            logging.info(f"{log_prefix} Converting 'created_at' column on 'roles' table to TIMESTAMP.")
-            _normalize_timestamp_column("roles", "created_at", log_prefix)
-            cursor.execute("ALTER TABLE roles MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP")
-
-        cursor.execute("SHOW COLUMNS FROM roles LIKE 'updated_at'")
-        updated_at_col = cursor.fetchone()
-        cursor.fetchall()
-        updated_at_type = (updated_at_col.get('Type') if isinstance(updated_at_col, dict) else (updated_at_col[1] if updated_at_col else "")).lower()
-        if updated_at_col and 'timestamp' not in updated_at_type:
-            logging.info(f"{log_prefix} Converting 'updated_at' column on 'roles' table to TIMESTAMP with auto-update.")
-            _normalize_timestamp_column("roles", "updated_at", log_prefix)
-            cursor.execute("ALTER TABLE roles MODIFY COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
-
         get_db().commit()
         logging.info(f"{log_prefix} 'roles' table schema verified/initialized.")
     except MySQLError as err:
@@ -863,27 +691,6 @@ def init_user_usage_table() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             '''
         )
-        cursor.execute("SHOW COLUMNS FROM user_usage LIKE 'date'")
-        date_col = cursor.fetchone()
-        cursor.fetchall()
-        date_type = (date_col.get('Type') if isinstance(date_col, dict) else (date_col[1] if date_col else "")).lower()
-        if date_col and ('timestamp' in date_type or 'datetime' in date_type):
-            logging.info(f"{log_prefix} Converting 'date' column on 'user_usage' table to DATE.")
-            cursor.execute("ALTER TABLE user_usage MODIFY COLUMN date DATE NOT NULL DEFAULT (CURRENT_DATE)")
-        cursor.execute("SHOW COLUMNS FROM user_usage LIKE 'minutes'")
-        minutes_col = cursor.fetchone()
-        cursor.fetchall()
-        minutes_raw_type = minutes_col.get('Type') if isinstance(minutes_col, dict) else (minutes_col[1] if minutes_col else "")
-        minutes_type = str(minutes_raw_type or "").lower()
-        if minutes_col and 'decimal' not in minutes_type:
-            logging.info(f"{log_prefix} Converting user_usage.minutes to DECIMAL for accurate quota accounting.")
-            cursor.execute("ALTER TABLE user_usage MODIFY COLUMN minutes DECIMAL(12, 2) NOT NULL DEFAULT 0.00")
-        cursor.execute("SHOW COLUMNS FROM user_usage LIKE 'live_minutes'")
-        live_minutes_col = cursor.fetchone()
-        cursor.fetchall()
-        if not live_minutes_col:
-            logging.info(f"{log_prefix} Adding 'live_minutes' column to 'user_usage' table.")
-            cursor.execute("ALTER TABLE user_usage ADD COLUMN live_minutes DECIMAL(12, 2) NOT NULL DEFAULT 0.00")
         get_db().commit()
         logging.info(f"{log_prefix} 'user_usage' table schema verified/initialized.")
     except MySQLError as err:

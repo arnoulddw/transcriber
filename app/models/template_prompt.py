@@ -51,7 +51,6 @@ def init_db_command() -> None:
     log_prefix = "[DB:Schema:MySQL]"
     logging.info(f"{log_prefix} Checking/Initializing 'template_prompts' table...")
     try:
-        # --- MODIFIED: Added 'color' column ---
         cursor.execute(
             '''
             CREATE TABLE IF NOT EXISTS template_prompts (
@@ -66,34 +65,6 @@ def init_db_command() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             '''
         )
-        # --- END MODIFIED ---
-
-        # --- Idempotent ALTER TABLE for color column ---
-        cursor.execute("SHOW COLUMNS FROM template_prompts LIKE 'color'")
-        color_col_exists = cursor.fetchone()
-        cursor.fetchall() # Consume remaining results
-        if not color_col_exists:
-            logging.info(f"{log_prefix} Adding 'color' column (VARCHAR(7)) to 'template_prompts' table.")
-            # Add after language column
-            cursor.execute("ALTER TABLE template_prompts ADD COLUMN color VARCHAR(7) NOT NULL DEFAULT '#ffffff' AFTER language")
-        # --- End ALTER TABLE ---
-
-        cursor.execute("SHOW COLUMNS FROM template_prompts LIKE 'created_at'")
-        created_at_col = cursor.fetchone()
-        cursor.fetchall()
-        created_at_type = (created_at_col.get('Type') if isinstance(created_at_col, dict) else (created_at_col[1] if created_at_col else "")).lower()
-        if created_at_col and 'timestamp' not in created_at_type:
-            logging.info(f"{log_prefix} Converting 'created_at' column on 'template_prompts' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE template_prompts MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP")
-
-        cursor.execute("SHOW COLUMNS FROM template_prompts LIKE 'updated_at'")
-        updated_at_col = cursor.fetchone()
-        cursor.fetchall()
-        updated_at_type = (updated_at_col.get('Type') if isinstance(updated_at_col, dict) else (updated_at_col[1] if updated_at_col else "")).lower()
-        if updated_at_col and 'timestamp' not in updated_at_type:
-            logging.info(f"{log_prefix} Converting 'updated_at' column on 'template_prompts' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE template_prompts MODIFY COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
-
         get_db().commit()
         logging.info(f"{log_prefix} 'template_prompts' table schema verified/initialized.")
     except MySQLError as err:

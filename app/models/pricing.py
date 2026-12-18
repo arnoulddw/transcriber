@@ -29,43 +29,6 @@ def init_db_command() -> None:
         )
         get_db().commit()
         logging.debug(f"{log_prefix} 'pricing' table schema verified/initialized.")
-
-        cursor.execute("SHOW COLUMNS FROM pricing LIKE 'billing_unit'")
-        billing_unit_col = cursor.fetchone()
-        cursor.fetchall()
-        if not billing_unit_col:
-            logging.info(f"{log_prefix} Adding 'billing_unit' column to 'pricing' table.")
-            cursor.execute(
-                "ALTER TABLE pricing ADD COLUMN billing_unit ENUM('per_minute', 'per_1k_tokens', 'per_execution') NOT NULL DEFAULT 'per_minute' AFTER price"
-            )
-            cursor.execute(
-                "UPDATE pricing SET billing_unit = 'per_1k_tokens' WHERE item_type IN ('workflow', 'title_generation')"
-            )
-
-        # Normalize legacy column/index names
-        cursor.execute("SHOW COLUMNS FROM pricing LIKE 'item_key'")
-        legacy_item_key = cursor.fetchone()
-        cursor.fetchall()
-        cursor.execute("SHOW COLUMNS FROM pricing LIKE 'catalog_code'")
-        catalog_col = cursor.fetchone()
-        cursor.fetchall()
-        if legacy_item_key and not catalog_col:
-            logging.info(f"{log_prefix} Renaming legacy 'item_key' column to 'catalog_code'.")
-            cursor.execute("ALTER TABLE pricing CHANGE COLUMN item_key catalog_code VARCHAR(255) NOT NULL")
-        try:
-            cursor.execute("ALTER TABLE pricing DROP INDEX item_key")
-        except MySQLError:
-            pass
-        try:
-            cursor.execute("ALTER TABLE pricing DROP INDEX uq_item_type_key")
-        except MySQLError:
-            pass
-        cursor.execute("SHOW INDEX FROM pricing WHERE Key_name = 'uq_item_type_code'")
-        unique_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not unique_exists:
-            logging.info(f"{log_prefix} Ensuring composite unique index on (catalog_code, item_type).")
-            cursor.execute("ALTER TABLE pricing ADD UNIQUE INDEX uq_item_type_code (catalog_code, item_type)")
     except MySQLError as err:
         logging.error(f"{log_prefix} Error during 'pricing' table initialization: {err}", exc_info=True)
         get_db().rollback()

@@ -54,7 +54,6 @@ def init_db_command() -> None:
             raise RuntimeError("Template Prompts table must exist before user_prompts table can be initialized.")
         cursor.fetchall()
 
-        # --- MODIFIED: Use ON DELETE CASCADE for source_template_id ---
         cursor.execute(
             '''
             CREATE TABLE IF NOT EXISTS user_prompts (
@@ -74,48 +73,6 @@ def init_db_command() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             '''
         )
-        # --- END MODIFIED ---
-
-        # --- Idempotent ALTER TABLE for color column ---
-        cursor.execute("SHOW COLUMNS FROM user_prompts LIKE 'color'")
-        color_col_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not color_col_exists:
-            logging.info(f"{log_prefix} Adding 'color' column (VARCHAR(7)) to 'user_prompts' table.")
-            cursor.execute("ALTER TABLE user_prompts ADD COLUMN color VARCHAR(7) NOT NULL DEFAULT '#ffffff' AFTER prompt_text")
-
-        # --- Idempotent ALTER TABLE for source_template_id column ---
-        cursor.execute("SHOW COLUMNS FROM user_prompts LIKE 'source_template_id'")
-        source_id_col_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not source_id_col_exists:
-            logging.info(f"{log_prefix} Adding 'source_template_id' column to 'user_prompts' table.")
-            cursor.execute("ALTER TABLE user_prompts ADD COLUMN source_template_id INT DEFAULT NULL AFTER color")
-            
-            # --- MODIFIED: Reordered ADD INDEX and ADD CONSTRAINT, and use ON DELETE CASCADE ---
-            logging.info(f"{log_prefix} Adding index for 'source_template_id' to 'user_prompts' table.")
-            cursor.execute("ALTER TABLE user_prompts ADD INDEX idx_user_prompt_source_template (source_template_id)")
-            
-            logging.info(f"{log_prefix} Adding foreign key for 'source_template_id' to 'user_prompts' table.")
-            cursor.execute("ALTER TABLE user_prompts ADD CONSTRAINT fk_source_template FOREIGN KEY (source_template_id) REFERENCES template_prompts(id) ON DELETE CASCADE")
-            # --- END MODIFIED ---
-
-        cursor.execute("SHOW COLUMNS FROM user_prompts LIKE 'created_at'")
-        created_at_col = cursor.fetchone()
-        cursor.fetchall()
-        created_at_type = (created_at_col.get('Type') if isinstance(created_at_col, dict) else (created_at_col[1] if created_at_col else "")).lower()
-        if created_at_col and 'timestamp' not in created_at_type:
-            logging.info(f"{log_prefix} Converting 'created_at' column on 'user_prompts' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE user_prompts MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP")
-
-        cursor.execute("SHOW COLUMNS FROM user_prompts LIKE 'updated_at'")
-        updated_at_col = cursor.fetchone()
-        cursor.fetchall()
-        updated_at_type = (updated_at_col.get('Type') if isinstance(updated_at_col, dict) else (updated_at_col[1] if updated_at_col else "")).lower()
-        if updated_at_col and 'timestamp' not in updated_at_type:
-            logging.info(f"{log_prefix} Converting 'updated_at' column on 'user_prompts' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE user_prompts MODIFY COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
-
         get_db().commit()
         logging.info(f"{log_prefix} 'user_prompts' table schema verified/initialized.")
     except MySQLError as err:

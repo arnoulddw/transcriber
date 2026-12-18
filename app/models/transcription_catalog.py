@@ -965,56 +965,7 @@ def _normalize_legacy_model_rows() -> None:
     )
 
     _normalize_persisted_model_references(cursor)
-    _ensure_model_identity_index(cursor)
     get_db().commit()
-
-
-def _ensure_model_identity_index(cursor) -> None:
-    """Replace the legacy global code uniqueness with provider-local identity."""
-    cursor.execute(f"SHOW COLUMNS FROM {MODELS_TABLE} LIKE 'code'")
-    code_column = cursor.fetchone()
-    code_type = ""
-    if isinstance(code_column, dict):
-        code_type = str(code_column.get("Type") or "")
-    elif isinstance(code_column, (tuple, list)) and len(code_column) > 1:
-        code_type = str(code_column[1])
-    if "255" not in code_type:
-        cursor.execute(
-            f"ALTER TABLE {MODELS_TABLE} MODIFY COLUMN code VARCHAR(255) NOT NULL"
-        )
-
-    cursor.execute(f"SHOW INDEX FROM {MODELS_TABLE}")
-    index_rows = cursor.fetchall() or []
-    index_columns: Dict[str, List[str]] = {}
-    unique_indexes: set[str] = set()
-    for row in index_rows:
-        if isinstance(row, dict):
-            name = str(row.get("Key_name") or "")
-            column = str(row.get("Column_name") or "")
-            non_unique = row.get("Non_unique")
-        else:
-            name = str(row[2]) if len(row) > 2 else ""
-            column = str(row[4]) if len(row) > 4 else ""
-            non_unique = row[1] if len(row) > 1 else 1
-        if not name:
-            continue
-        index_columns.setdefault(name, []).append(column)
-        if not bool(non_unique):
-            unique_indexes.add(name)
-
-    for name, columns in index_columns.items():
-        if name != "PRIMARY" and name in unique_indexes and columns == ["code"]:
-            safe_name = "".join(char for char in name if char.isalnum() or char in "_$")
-            if safe_name:
-                cursor.execute(f"ALTER TABLE {MODELS_TABLE} DROP INDEX `{safe_name}`")
-
-    cursor.execute(
-        f"SHOW INDEX FROM {MODELS_TABLE} WHERE Key_name = 'uq_transcription_provider_model'"
-    )
-    if not (cursor.fetchall() or []):
-        cursor.execute(
-            f"ALTER TABLE {MODELS_TABLE} ADD UNIQUE INDEX uq_transcription_provider_model (provider_code, code)"
-        )
 
 
 def _normalize_persisted_model_references(cursor) -> None:
@@ -1168,85 +1119,11 @@ def _ensure_models_table(cursor) -> None:
             model_purposes VARCHAR(64) NOT NULL DEFAULT 'transcription',
             supported_audio_formats VARCHAR(255) DEFAULT NULL,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uq_transcription_provider_model (provider_code, code)
+            UNIQUE KEY uq_transcription_provider_model (provider_code, code),
+            INDEX idx_transcription_models_provider (provider_code)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """
     )
-
-    cursor.execute(f"SHOW COLUMNS FROM {MODELS_TABLE} LIKE 'provider_code'")
-    if cursor.fetchone() is None:
-        logger.info("[DB:Catalog] Adding 'provider_code' column to '%s'.", MODELS_TABLE)
-        cursor.execute(
-            f"ALTER TABLE {MODELS_TABLE} ADD COLUMN provider_code VARCHAR(80) DEFAULT NULL AFTER code"
-        )
-
-    cursor.execute(
-        f"SHOW INDEX FROM {MODELS_TABLE} WHERE Key_name = 'idx_transcription_models_provider'"
-    )
-    if cursor.fetchone() is None:
-        cursor.execute(
-            f"ALTER TABLE {MODELS_TABLE} ADD INDEX idx_transcription_models_provider (provider_code)"
-        )
-
-    # Migration-safe: convert the legacy single-valued model_purpose column
-    # into the model_purposes comma set (mirrors user_api_keys.model_purposes
-    # and migrations/V20260821_2__catalog_model_purposes_set.py).
-    cursor.execute(
-        f"SHOW COLUMNS FROM {MODELS_TABLE} LIKE 'model_purpose'"
-    )
-    legacy_purpose_present = cursor.fetchone() is not None
-
-    cursor.execute(
-        f"SHOW COLUMNS FROM {MODELS_TABLE} LIKE 'model_purposes'"
-    )
-    purposes_present = cursor.fetchone() is not None
-
-    if not purposes_present:
-        logger.info("[DB:Catalog] Adding 'model_purposes' set column to '%s'.", MODELS_TABLE)
-        cursor.execute(
-            f"""
-            ALTER TABLE {MODELS_TABLE}
-            ADD COLUMN model_purposes VARCHAR(64) NOT NULL DEFAULT 'transcription'
-            AFTER is_default
-            """
-        )
-
-    cursor.execute(
-        f"SHOW COLUMNS FROM {MODELS_TABLE} LIKE 'supported_audio_formats'"
-    )
-    if cursor.fetchone() is None:
-        logger.info(
-            "[DB:Catalog] Adding 'supported_audio_formats' column to '%s'.",
-            MODELS_TABLE,
-        )
-        cursor.execute(
-            f"""
-            ALTER TABLE {MODELS_TABLE}
-            ADD COLUMN supported_audio_formats VARCHAR(255) DEFAULT NULL
-            AFTER model_purposes
-            """
-        )
-
-    if legacy_purpose_present:
-        # Fold each legacy value into the new set, then drop the old column.
-        cursor.execute(f"SELECT id, model_purpose, model_purposes FROM {MODELS_TABLE}")
-        for row in cursor.fetchall() or []:
-            if isinstance(row, dict):
-                row_id = row.get("id")
-                merged = canonicalize_model_purposes(
-                    [row.get("model_purpose"), row.get("model_purposes")]
-                )
-            else:
-                row_id = row[0]
-                merged = canonicalize_model_purposes([row[1], row[2]])
-            cursor.execute(
-                f"UPDATE {MODELS_TABLE} SET model_purposes = %s WHERE id = %s",
-                (merged, row_id),
-            )
-        cursor.execute(
-            f"ALTER TABLE {MODELS_TABLE} DROP COLUMN model_purpose"
-        )
-        logger.info("[DB:Catalog] Migrated legacy 'model_purpose' into 'model_purposes'.")
 
 
 def _ensure_languages_table(cursor) -> None:
