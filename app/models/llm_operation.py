@@ -104,51 +104,6 @@ def init_db_command() -> None:
         )
         get_db().commit()
         logging.info(f"{log_prefix} 'llm_operations' table schema verified/initialized.")
-
-        # Check and add cost
-        cursor.execute("SHOW COLUMNS FROM llm_operations LIKE 'cost'")
-        cost_col_exists = cursor.fetchone()
-        cursor.fetchall()  # Consume remaining results
-        if not cost_col_exists:
-            logging.info(f"{log_prefix} Adding 'cost' column (DECIMAL(10, 5)) to 'llm_operations' table.")
-            cursor.execute("ALTER TABLE llm_operations ADD COLUMN cost DECIMAL(10, 5) DEFAULT NULL AFTER error")
-
-        cursor.execute("SHOW COLUMNS FROM llm_operations LIKE 'model'")
-        model_col_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not model_col_exists:
-            logging.info(f"{log_prefix} Adding 'model' column to 'llm_operations' table.")
-            cursor.execute("ALTER TABLE llm_operations ADD COLUMN model VARCHAR(120) DEFAULT NULL AFTER provider")
-        cursor.execute("SHOW INDEX FROM llm_operations WHERE Key_name = 'idx_llm_op_model'")
-        model_index_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not model_index_exists:
-            cursor.execute("ALTER TABLE llm_operations ADD INDEX idx_llm_op_model (model)")
-
-        cursor.execute("SHOW COLUMNS FROM llm_operations LIKE 'transcription_id'")
-        transcription_id_col = cursor.fetchone()
-        cursor.fetchall()
-        transcription_id_type = (transcription_id_col.get('Type') if isinstance(transcription_id_col, dict) else (transcription_id_col[1] if transcription_id_col else "")).lower()
-        if transcription_id_col and 'varchar' not in transcription_id_type:
-            logging.info(f"{log_prefix} Normalizing 'transcription_id' column to VARCHAR(36).")
-            cursor.execute("ALTER TABLE llm_operations MODIFY COLUMN transcription_id VARCHAR(36) DEFAULT NULL")
-
-        cursor.execute("SHOW COLUMNS FROM llm_operations LIKE 'created_at'")
-        created_at_col = cursor.fetchone()
-        cursor.fetchall()
-        created_at_type = (created_at_col.get('Type') if isinstance(created_at_col, dict) else (created_at_col[1] if created_at_col else "")).lower()
-        if created_at_col and 'timestamp' not in created_at_type:
-            logging.info(f"{log_prefix} Converting 'created_at' column on 'llm_operations' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE llm_operations MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP")
-
-        cursor.execute("SHOW COLUMNS FROM llm_operations LIKE 'completed_at'")
-        completed_at_col = cursor.fetchone()
-        cursor.fetchall()
-        completed_at_type = (completed_at_col.get('Type') if isinstance(completed_at_col, dict) else (completed_at_col[1] if completed_at_col else "")).lower()
-        if completed_at_col and 'timestamp' not in completed_at_type:
-            logging.info(f"{log_prefix} Converting 'completed_at' column on 'llm_operations' table to TIMESTAMP.")
-            cursor.execute("ALTER TABLE llm_operations MODIFY COLUMN completed_at TIMESTAMP NULL DEFAULT NULL")
-        get_db().commit()
     except MySQLError as err:
         logging.error(f"{log_prefix} Error during 'llm_operations' table initialization: {err}", exc_info=True)
         get_db().rollback()

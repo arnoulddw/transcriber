@@ -4,7 +4,7 @@
 import logging
 logger = logging.getLogger(__name__)
 import os
-from flask import current_app, Flask
+from flask import current_app
 from typing import Mapping, Any
 
 from app.database import get_cursor
@@ -16,7 +16,6 @@ from app.models import user as user_model
 from app.models import user_api_key as user_api_key_model
 from app.models import public_api_key as public_api_key_model
 from app.models import transcription as transcription_model
-from app.models import transcription_job_lease as transcription_job_lease_model
 from app.models import live_session as live_session_model
 from app.models import user_prompt as user_prompt_model
 from app.models import template_prompt as template_prompt_model
@@ -114,8 +113,6 @@ def initialize_database_schema(create_roles: bool = True) -> None:
         # monthly_usage deprecated; using user_usage aggregations instead
         logger.debug(f"{log_prefix} Initializing 'transcriptions' table...")
         transcription_model.init_db_command()
-        logger.debug(f"{log_prefix} Initializing transcription job leases...")
-        transcription_job_lease_model.init_db_command()
         logger.debug(f"{log_prefix} Initializing live transcription sessions...")
         live_session_model.init_db_command()
         logger.debug(f"{log_prefix} Initializing durable background jobs...")
@@ -233,20 +230,3 @@ def create_initial_admin() -> None:
     """
     from app.services import access_service
     access_service.ensure_access_settings()
-
-def run_initialization_sequence(app: Flask) -> None:
-    """
-    Runs the full initialization sequence: schema, roles, admin user.
-    Requires app context. Should only be run by one process.
-    """
-    log_prefix = "[INIT:Sequence]"
-    logger.info(f"{log_prefix} Starting one-time initialization sequence...")
-    try:
-        with app.app_context():
-            initialize_database_schema()
-            create_default_roles()
-            create_initial_admin()
-        logger.info(f"{log_prefix} One-time initialization sequence completed successfully.")
-    except Exception as e:
-        logger.critical(f"{log_prefix} One-time initialization sequence FAILED: {e}", exc_info=True)
-        raise

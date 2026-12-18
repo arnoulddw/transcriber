@@ -137,6 +137,7 @@ global.document = {
 };
 global.requestAnimationFrame = callback => callback();
 
+require('../../app/static/js/http.js'); // window.escapeHtml, loaded first as in base.html
 const {
     showNotification,
     showNotificationWithAction,

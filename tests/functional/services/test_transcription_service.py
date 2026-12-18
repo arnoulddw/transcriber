@@ -47,7 +47,7 @@ def test_process_transcription_success(
          patch('app.services.transcription_service.transcription_model') as mock_transcription_model, \
          patch('app.services.transcription_service.enqueue_title_generation') as mock_title_task, \
          patch('app.services.transcription_service.file_service.remove_files', return_value=1) as mock_remove_files, \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'):
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'):
 
         # Configure the mock transcription client
         mock_client = MagicMock()
@@ -116,7 +116,7 @@ def test_process_transcription_forwards_openrouter_model(tmp_path):
          patch('app.services.transcription_service.transcription_model') as mock_transcription_model, \
          patch('app.services.transcription_service.enqueue_title_generation'), \
          patch('app.services.transcription_service.file_service.remove_files', return_value=1), \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'), \
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'), \
          patch('app.services.transcription_service.check_permission', return_value=True), \
          patch('app.services.transcription_service.get_pricing_service_price', return_value=0.42) as mock_pricing, \
          patch(
@@ -199,7 +199,7 @@ def test_process_transcription_with_speaker_diarization(
          patch('app.services.transcription_service.transcription_model'), \
          patch('app.services.transcription_service.enqueue_title_generation'), \
          patch('app.services.transcription_service.file_service.remove_files', return_value=1), \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'):
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'):
 
         mock_client = MagicMock()
         mock_client.transcribe.return_value = ("Sample text", "en")
@@ -238,7 +238,7 @@ def test_process_transcription_api_error(
     with patch('app.services.transcription_service.get_transcription_client') as mock_get_client, \
          patch('app.services.transcription_service.file_service.get_audio_duration', return_value=(60.0, 1.0)), \
          patch('app.services.transcription_service.transcription_model') as mock_transcription_model, \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'):
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'):
 
         mock_client = MagicMock()
         mock_client.transcribe.side_effect = TranscriptionProcessingError(error_message)
@@ -269,7 +269,7 @@ def test_retryable_transcription_error_stays_active_until_final_attempt(
     with patch('app.services.transcription_service.get_transcription_client') as get_client, \
          patch('app.services.transcription_service.file_service.get_audio_duration', return_value=(60.0, 1.0)), \
          patch('app.services.transcription_service.transcription_model') as transcription, \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'), \
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'), \
          patch('app.services.transcription_service.user_model.get_user_by_id', return_value=user):
         get_client.return_value.transcribe.side_effect = TranscriptionProcessingError(
             "Temporary provider failure", status_code=503
@@ -375,7 +375,7 @@ def test_process_transcription_with_pending_workflow(
          patch('app.services.transcription_service.transcription_model'), \
          patch('app.services.transcription_service.enqueue_title_generation'), \
          patch('app.services.transcription_service.workflow_service.start_workflow') as mock_start_workflow, \
-         patch('app.services.transcription_service.get_decrypted_api_key', return_value='fake_api_key'):
+         patch('app.services.transcription_service.resolve_provider_api_key', return_value='fake_api_key'):
 
         mock_client = MagicMock()
         mock_client.transcribe.return_value = ("Some text", "en")

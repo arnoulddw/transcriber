@@ -2,6 +2,7 @@
 import os
 import importlib.util
 import logging
+import re
 import sys
 
 # Add the project root to the Python path
@@ -9,6 +10,24 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 from app.database import get_db, close_db
 from flask import current_app
+
+_MIGRATION_NAME = re.compile(r'^V(\d{8})_(\d+)__\w+\.py$')
+
+
+def migration_sort_key(filename: str):
+    """Order migrations by date, then by sequence number as an integer.
+
+    ``V20260922_2__x.py`` runs before ``V20260922_10__x.py``. A file that does
+    not follow ``V<YYYYMMDD>_<n>__<name>.py`` is rejected instead of being
+    applied in an unexpected position.
+    """
+    match = _MIGRATION_NAME.match(filename)
+    if not match:
+        raise ValueError(
+            f"Migration file name '{filename}' must look like V<YYYYMMDD>_<n>__<name>.py"
+        )
+    return int(match.group(1)), int(match.group(2)), filename
+
 
 def run_migrations():
     """
@@ -36,10 +55,10 @@ def run_migrations():
 
         # 3. Discover and sort migration files
         migrations_dir = os.path.dirname(__file__)
-        migration_files = sorted([
-            f for f in os.listdir(migrations_dir)
-            if f.startswith('V') and f.endswith('.py')
-        ])
+        migration_files = sorted(
+            (f for f in os.listdir(migrations_dir) if f.startswith('V') and f.endswith('.py')),
+            key=migration_sort_key,
+        )
 
         # 4. Apply pending migrations
         for filename in migration_files:

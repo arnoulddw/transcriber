@@ -750,7 +750,7 @@ def test_providers_are_fixed_and_models_are_never_provider_labels(monkeypatch):
 def test_key_save_and_delete_refresh_the_model_catalog_globals():
     script = Path("app/static/js/user_settings.js").read_text(encoding="utf-8")
 
-    assert "fetch('/api/user/model-catalog'" in script
+    assert "apiFetch('/api/user/model-catalog'" in script
     assert "window.TRANSCRIPTION_MODELS = data.transcription" in script
     assert "window.LIVE_TRANSCRIPTION_MODELS = data.live" in script
     assert "window.LLM_MODEL_CATALOG = data.llm" in script
@@ -778,3 +778,17 @@ def test_every_modal_asks_before_discarding_unsaved_changes():
 
     base = (templates / "base.html").read_text(encoding="utf-8")
     assert base.index("js/unsaved_changes.js") < base.index("js/workflow_modal.js")
+
+
+def test_api_calls_and_html_escaping_go_through_http_js():
+    """One CSRF-aware fetch wrapper and one escapeHtml, in http.js, loaded before every other app script."""
+    for path in Path("app/static/js").rglob("*.js"):
+        if path.name == "http.js":
+            continue
+        source = path.read_text(encoding="utf-8")
+        assert not re.search(r"\bfetch\(", source), f"{path}: use window.apiFetch"
+        assert "X-CSRFToken" not in source, f"{path}: window.apiFetch adds X-CSRFToken"
+        assert "function escapeHtml" not in source, f"{path}: use window.escapeHtml"
+
+    base = Path("app/templates/base.html").read_text(encoding="utf-8")
+    assert base.index("js/http.js") < base.index("js/main_utils.js")

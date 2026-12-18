@@ -4,15 +4,13 @@ Model `init_db_command()` functions own the empty-database baseline: they use
 `CREATE TABLE IF NOT EXISTS` so a new installation can start with the current
 schema. Ordered files in this directory own changes to databases that already
 have a baseline. Startup checks for the `roles` table as the baseline sentinel;
-when it is present, startup skips every model initializer (including its
-legacy `ALTER TABLE` repair code) and runs only the ordered migrations.
+when it is present, startup skips every model initializer and runs only the
+ordered migrations.
 
-As a first step toward that boundary, removal of the legacy
-`users.api_keys_encrypted` column is owned by
-`V20251122_0005__migrate_user_api_keys.py`. The user schema initializer no
-longer drops that column on every bootstrap. It remains compatible with a
-legacy database long enough for the ordered migration to move the keys and
-remove the column, while fresh tables never create it.
+Model initializers contain only `CREATE TABLE` statements: no `ALTER TABLE`,
+column checks or data repair. Each `CREATE TABLE` already describes the final
+fresh-install shape, including legacy columns that upgraded databases still
+have, so a new installation and an upgraded one end up with the same schema.
 
 Future schema changes should follow the same pattern: add the current shape to
 the baseline `CREATE TABLE`, then add one ordered migration for an existing
@@ -26,3 +24,12 @@ The sentinel assumes a supported installation has a complete baseline once
 `roles` exists. A database left partially created by a failed first bootstrap
 must be repaired or restored by an operator; startup deliberately does not
 fall back to model-level repair code for that case.
+
+## File names and order
+
+Name each file `V<YYYYMMDD>_<n>__<description>.py`, for example
+`V20270105_1__add_widget_table.py`. The part before `__` is the version
+recorded in `schema_migrations`, so never rename a file once it has shipped.
+Files run in date order, then by `<n>` as a number (`_2` before `_10`); the
+runner refuses names that do not follow this pattern.
+`tests/unit/test_migration_order.py` checks the existing files.

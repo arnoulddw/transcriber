@@ -47,9 +47,9 @@ async function _pollWorkflowStatus() {
     pollLog = `${workflowPollingLogPrefix}:Op${opId}`;
   window.logger.debug(pollLog, "Polling status...");
   try {
-    const response = await fetch(`/api/llm/operations/${opId}/status`, {
+    const response = await window.apiFetch(`/api/llm/operations/${opId}/status`, {
       method: "GET",
-      headers: { Accept: "application/json", "X-CSRFToken": window.csrfToken }
+      headers: { Accept: "application/json" }
     });
     if (!response.ok) {
       const errorStatus = response.status;
@@ -303,9 +303,9 @@ async function _fetchOperationIdAndStartPolling() {
     window.logger.debug(metaPollLog, `Attempt ${metaPollAttempts} to fetch operation_id.`);
 
     try {
-        const response = await fetch(`/api/transcriptions/${transcriptionId}/workflow-details`, {
+        const response = await window.apiFetch(`/api/transcriptions/${transcriptionId}/workflow-details`, {
             method: "GET",
-            headers: { Accept: "application/json", "X-CSRFToken": window.csrfToken }
+            headers: { Accept: "application/json" }
         });
 
         if (!response.ok) {
@@ -327,9 +327,9 @@ async function _fetchOperationIdAndStartPolling() {
 
             if (operationStatusOnTranscription === 'finished' || operationStatusOnTranscription === 'error') {
                 window.logger.debug(metaPollLog, "Workflow status on transcription is terminal. Fetching full LLMOperation details.");
-                const opResponse = await fetch(`/api/llm/operations/${operationId}/status`, {
+                const opResponse = await window.apiFetch(`/api/llm/operations/${operationId}/status`, {
                     method: "GET",
-                    headers: { Accept: "application/json", "X-CSRFToken": window.csrfToken }
+                    headers: { Accept: "application/json" }
                 });
                 if (opResponse.ok) {
                     const opData = await opResponse.json();

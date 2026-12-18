@@ -338,9 +338,9 @@ async function loadUserPrompts() {
     promptsList.appendChild(placeholder); // Add placeholder back
 
     try {
-        const response = await fetch('/api/user/prompts', {
+        const response = await window.apiFetch('/api/user/prompts', {
             method: 'GET',
-            headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+            headers: { 'Accept': 'application/json' }
         });
 
         if (!response.ok) {
@@ -420,12 +420,12 @@ function addPromptToList(prompt, prepend = false) {
         <div class="flex-grow min-w-0">
             <div class="flex items-center">
                 <div class="prompt-label-pill inline-block px-3 py-1 text-xs font-semibold rounded-full"
-                     style="background-color: ${escapeHtml(bgColor)}; color: ${escapeHtml(textColor)};">
-                    ${escapeHtml(displayTitle)}
+                     style="background-color: ${window.escapeHtml(bgColor)}; color: ${window.escapeHtml(textColor)};">
+                    ${window.escapeHtml(displayTitle)}
                 </div>
                 ${templateIconHtml}
             </div>
-            <div class="prompt-text-display mt-1.5 text-sm text-text-strong whitespace-pre-wrap break-words">${escapeHtml(prompt.prompt_text.trim())}</div>
+            <div class="prompt-text-display mt-1.5 text-sm text-text-strong whitespace-pre-wrap break-words">${window.escapeHtml(prompt.prompt_text.trim())}</div>
         </div>
         ${actionButtonsHtml}
     `;
@@ -467,12 +467,11 @@ async function handleAddPrompt(event) {
     const payload = { title: title, prompt_text: promptText, color: color };
 
     try {
-        const response = await fetch('/api/user/prompts', {
+        const response = await window.apiFetch('/api/user/prompts', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken
+                'Accept': 'application/json'
             },
             body: JSON.stringify(payload)
         });
@@ -596,12 +595,11 @@ async function handleSaveEditPrompt(event) {
     const payload = { title: title, prompt_text: promptText, color: color };
 
     try {
-        const response = await fetch(`/api/user/prompts/${promptId}`, {
+        const response = await window.apiFetch(`/api/user/prompts/${promptId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken
+                'Accept': 'application/json'
             },
             body: JSON.stringify(payload)
         });
@@ -638,9 +636,9 @@ async function handleDeletePrompt(promptId, promptTitle, listItemElement) {
     if (deleteButton) deleteButton.disabled = true;
 
     try {
-        const response = await fetch(`/api/user/prompts/${promptId}`, {
+        const response = await window.apiFetch(`/api/user/prompts/${promptId}`, {
             method: 'DELETE',
-            headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+            headers: { 'Accept': 'application/json' }
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `HTTP error ${response.status}`);
@@ -661,19 +659,4 @@ async function handleDeletePrompt(promptId, promptTitle, listItemElement) {
         window.showNotification(`Error: ${error.message}`, 'error', 6000, false);
         if (deleteButton) deleteButton.disabled = false;
     }
-}
-
-/**
- * Escapes HTML special characters in a string.
- * @param {string} str - The string to escape.
- * @returns {string} The escaped string.
- */
-function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-         .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#39;");
 }

@@ -92,9 +92,9 @@ async function _handleDeleteWorkflowResult(transcriptionId, transcriptionItem) {
   const deleteButton = workflowPanel?.querySelector(".delete-workflow-btn");
   if (deleteButton) deleteButton.disabled = true;
   try {
-    const response = await fetch(`/api/transcriptions/${transcriptionId}/workflow`, {
+    const response = await window.apiFetch(`/api/transcriptions/${transcriptionId}/workflow`, {
       method: "DELETE",
-      headers: { Accept: "application/json", "X-CSRFToken": window.csrfToken }
+      headers: { Accept: "application/json" }
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || `HTTP error ${response.status}`);
@@ -132,12 +132,11 @@ async function _handleSaveWorkflowEdit(operationId, workflowPanel) {
   saveButton.innerHTML =
     '<span class="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></span>';
   try {
-    const response = await fetch(`/api/workflows/operations/${operationId}`, {
+    const response = await window.apiFetch(`/api/workflows/operations/${operationId}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-CSRFToken": window.csrfToken
+        Accept: "application/json"
       },
       body: JSON.stringify({ result: newResult })
     });

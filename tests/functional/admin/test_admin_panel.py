@@ -205,6 +205,19 @@ def test_create_role(admin_client, app):
         assert new_role.allow_workflows is True
         assert new_role.use_api_openai_live_transcribe is True
 
+def test_edit_missing_role_returns_404_without_creating_a_role(admin_client, app):
+    """Submitting the edit form for an unknown role ID must not touch any role."""
+    response = admin_client.post(
+        url_for('admin_panel.edit_role', role_id=987654),
+        data={'name': 'ghost_role', 'description': 'Should not exist'},
+    )
+    assert response.status_code == 404
+
+    with app.app_context():
+        from app.models import role as role_model
+        assert role_model.get_role_by_name('ghost_role') is None
+
+
 def test_edit_role(admin_client, app):
     """
     GIVEN an admin client and an existing role

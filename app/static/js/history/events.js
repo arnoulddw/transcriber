@@ -15,8 +15,8 @@ async function getFullTranscript(transcriptionItem) {
     }
     if (!transcriptionItem._contentPromise) {
         const transcriptionId = transcriptionItem.dataset.transcriptionId;
-        transcriptionItem._contentPromise = fetch(`/api/transcriptions/${transcriptionId}/content`, {
-            headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken || '' }
+        transcriptionItem._contentPromise = window.apiFetch(`/api/transcriptions/${transcriptionId}/content`, {
+            headers: { 'Accept': 'application/json' }
         }).then(async response => {
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.error || 'Unable to load transcript.');

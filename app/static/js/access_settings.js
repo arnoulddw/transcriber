@@ -113,12 +113,11 @@
     // ----- Requests ----------------------------------------------------------
 
     async function send(method, url, body) {
-        const response = await fetch(url, {
+        const response = await window.apiFetch(url, {
             method,
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                'X-CSRFToken': window.csrfToken,
             },
             body: JSON.stringify(body || {}),
         });

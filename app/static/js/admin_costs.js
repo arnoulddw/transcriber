@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    fetch('/api/admin/pricing')
+    window.apiFetch('/api/admin/pricing')
         .then(response => response.json())
         .then(populatePrices)
         .catch(error => window.logger.error('Error fetching prices:', error));
@@ -45,11 +45,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             button.disabled = true;
-            fetch('/api/admin/pricing', {
+            window.apiFetch('/api/admin/pricing', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': pricingForm.querySelector('input[name="csrf_token"]').value,
                 },
                 body: JSON.stringify({ item_type: type, item_key: itemKey, price }),
             })

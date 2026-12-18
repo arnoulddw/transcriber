@@ -250,7 +250,6 @@ class Config:
 
     # --- Runtime State / Markers ---
     RUNTIME_DIR = os.path.join(BASE_DIR, 'runtime')
-    TASK_LOCK_FILE = os.environ.get('TASK_LOCK_FILE', os.path.join(RUNTIME_DIR, 'transcriber_task.lock'))
     INIT_MARKER_FILE = os.path.join(RUNTIME_DIR, '.initialized')
 
     # --- Security Settings ---
@@ -378,8 +377,6 @@ class Config:
     )
     if BACKGROUND_JOB_PURGE_BATCH_SIZE <= 0:
         raise ValueError("BACKGROUND_JOB_PURGE_BATCH_SIZE must be positive.")
-    # Legacy names remain available for older deployments and API diagnostics.
-    TRANSCRIPTION_SLOT_POLL_SECONDS = BACKGROUND_JOB_POLL_SECONDS
     TRANSCRIPTION_ABANDONED_JOB_SECONDS = int(os.environ.get('TRANSCRIPTION_ABANDONED_JOB_SECONDS', 300))
     if TRANSCRIPTION_ABANDONED_JOB_SECONDS <= 0:
         raise ValueError("TRANSCRIPTION_ABANDONED_JOB_SECONDS must be positive.")

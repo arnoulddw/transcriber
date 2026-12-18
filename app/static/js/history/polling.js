@@ -16,9 +16,9 @@
     async function fetchTitleStatus(transcriptionId) {
         const pollLogPrefix = `[HistoryJS:TitlePoll:${transcriptionId.substring(0, 8)}]`;
         try {
-            const response = await fetch(`/api/transcriptions/${transcriptionId}/title`, {
+            const response = await window.apiFetch(`/api/transcriptions/${transcriptionId}/title`, {
                 method: 'GET',
-                headers: { 'Accept': 'application/json', 'X-CSRFToken': window.csrfToken }
+                headers: { 'Accept': 'application/json' }
             });
 
             if (!response.ok) {

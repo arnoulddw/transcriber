@@ -20,7 +20,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 22
           cache: npm
 
       - name: Install JavaScript dependencies
@@ -29,11 +29,8 @@ jobs:
       - name: Run JavaScript tests
         run: npm run test:js
 
-      - name: Check polling JavaScript syntax
-        run: node --check app/static/js/main_poll.js
-
-      - name: Check progress timeline JavaScript syntax
-        run: node --check app/static/js/progress_timeline.js
+      - name: Check JavaScript syntax
+        run: for f in app/static/js/*.js app/static/js/history/*.js; do node --check "$f"; done
 
   test-python:
     runs-on: ubuntu-24.04
@@ -48,7 +45,10 @@ jobs:
           MYSQL_ROOT_PASSWORD: root
         ports:
           - 3306:3306
+        # The functional suite rebuilds the schema for every test; keeping
+        # the data directory in memory makes that ~20x faster.
         options: >-
+          --tmpfs /var/lib/mysql
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
           --health-interval=10s
           --health-timeout=5s
@@ -80,13 +80,11 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Run progress and active transcription API tests
-        run: |
-          pytest -v \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_finished_job \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_processing_job \
-            tests/functional/api/test_transcriptions_api.py::test_get_progress_not_found \
-            tests/functional/api/test_transcriptions_api.py::test_get_active_transcriptions_returns_unfinished_jobs
+      - name: Run unit tests
+        run: pytest tests/unit -q
+
+      - name: Run functional tests
+        run: pytest tests/functional -q
 
   build-and-push:
     needs: [test-javascript, test-python]

@@ -1,0 +1,47 @@
+# Direct runtime dependencies: packages the app imports or runs itself.
+# requirements.txt is the pinned lock file generated from this list; the
+# Docker image and CI install requirements.txt.
+#
+# After editing this file, regenerate the lock for Python 3.11:
+#   uv pip compile requirements.in --python-version 3.11 -o requirements.txt
+
+# Web framework and extensions
+Flask
+flask-babel
+Flask-Bcrypt
+Flask-Limiter
+limits
+Flask-Login
+Flask-Mail
+Flask-WTF
+WTForms
+email-validator
+itsdangerous
+Werkzeug
+click
+# pybabel compiles the translations in the image
+babel
+
+# Database
+mysql-connector-python
+
+# AI providers
+assemblyai
+google-genai
+google-api-core
+openai
+
+# Google sign-in
+google-auth[requests]
+CacheControl
+requests
+
+# HTTP, crypto, config and logging
+httpx
+cryptography
+python-dateutil
+python-dotenv
+python-json-logger
+
+# Production server
+gunicorn

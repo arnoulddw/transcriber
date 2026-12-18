@@ -136,23 +136,6 @@ const NOTIFICATION_TYPE_CONFIG = Object.freeze({
 
 
 /**
- * Simple HTML escaping.
- * @param {string} str The string to escape.
- * @returns {string} Escaped string.
- */
- function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-         .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#39;");
-}
-window.escapeHtml = escapeHtml;
-
-
-/**
  * Displays a persistent notification message at the top of the page using Tailwind CSS.
  * @param {string} message - The message text.
  * @param {string} [type='info'] - Type of notification ('error', 'info', 'warning', 'success'). Determines styling.

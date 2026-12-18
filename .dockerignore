@@ -1,0 +1,40 @@
+# Files kept out of the Docker build context, so `COPY . .` never bakes
+# secrets, user data or development files into the image.
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Runtime data (mounted as volumes at run time)
+runtime/
+uploads/
+logs/
+database/
+runtime_test/
+
+# Version control and CI
+.git/
+.github/
+
+# Dependencies and caches (the image installs its own)
+node_modules/
+venv/
+env/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Development-only files
+tests/
+docs/
+design-proposals/
+.hermes/
+.vscode/
+.idea/
+*.png
+flask.out

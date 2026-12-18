@@ -1,0 +1,11 @@
+# docker-compose.dev.yml
+# Development add-on: mounts the source and tests from this checkout over the
+# image, so code changes apply without rebuilding. Not for production.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+
+services:
+  transcriber:
+    volumes:
+      - ./app:/app/app
+      - ./tests:/app/tests

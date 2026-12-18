@@ -336,15 +336,11 @@ class UserProfileForm(FlaskForm):
             catalog_llm_models = []
         # Mirror the key-availability filter applied by the global context so
         # the User Settings dropdown matches the rest of the app.
-        availability_status = dict(key_status)
-        for service in ('openai', 'assemblyai', 'gemini', 'openrouter'):
-            availability_status[service] = bool(availability_status.get(service))
-            try:
-                if current_app.config.get(f'{service.upper()}_API_KEY'):
-                    availability_status[service] = True
-            except RuntimeError:
-                # No application context (unit tests): global keys unknown.
-                pass
+        try:
+            availability_status = access_service.merge_env_provider_keys(key_status)
+        except RuntimeError:
+            # No application context (unit tests): global keys unknown.
+            availability_status = dict(key_status)
         try:
             catalog_llm_models = llm_catalog_model.filter_models_by_api_key_status(
                 catalog_llm_models,

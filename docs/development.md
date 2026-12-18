@@ -6,7 +6,7 @@
 
 ## Local development
 
-Python 3.11, Node.js 18, MySQL 8, and FFmpeg match the container and CI environments.
+Python 3.11, Node.js 22, MySQL 8, and FFmpeg match the container and CI environments.
 
 ```bash
 python3.11 -m venv venv
@@ -23,9 +23,13 @@ Outside Docker Compose, set the MySQL variables in `.env` for your local databas
 
 For CSS development, run `npm run build:css:dev` in a second terminal.
 
+Python dependencies: add direct dependencies to `requirements.in`, then regenerate the pinned lock with `uv pip compile requirements.in --python-version 3.11 -o requirements.txt`. The image and CI install `requirements.txt`.
+
+To run the containers with your local source instead of the code built into the image, add the development file: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`. It mounts `./app` and `./tests` into the app container, so code changes apply after a restart without a rebuild.
+
 ## CLI commands
 
-On start, the bootstrap step creates the schema, runs migrations, seeds default roles and languages, repairs the model catalog, creates the owner account, and recovers interrupted work. You can also run each step by hand:
+On start, the bootstrap step creates the schema on an empty database, runs migrations, seeds default roles and languages, and creates the owner account. The background worker recovers work that a stopped worker left behind. You can also run each step by hand:
 
 ```bash
 export FLASK_APP=app
@@ -48,7 +52,13 @@ npm ci
 npm run test:js
 ```
 
-Python tests run against a dedicated MySQL test container. Start the main stack first (the test container joins its network):
+Python unit tests need no database or settings:
+
+```bash
+venv/bin/pytest tests/unit
+```
+
+The functional tests in `tests/functional` run against a dedicated MySQL test container. Start the main stack first (the test container joins its network):
 
 ```bash
 docker compose -f tests/docker-compose.test.yml up -d

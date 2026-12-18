@@ -361,7 +361,6 @@ def test_saved_openrouter_slug_is_visible_in_transcription_model_selectors():
     # The home-page hidden slug input is gone too: every option is a concrete
     # model key, so the form never submits a provider-shaped bare 'openrouter'.
     assert "openrouterModelInput" not in index_template
-    assert "TRANSCRIPTION_MODEL_CATALOG=available_transcription_models" in open("app/__init__.py", encoding="utf-8").read()
     assert "transcription_models=available_transcription_models" in open("app/__init__.py", encoding="utf-8").read()
 
 

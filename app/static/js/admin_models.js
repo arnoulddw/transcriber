@@ -34,11 +34,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             button.disabled = true;
-            fetch('/api/admin/models/rename', {
+            window.apiFetch('/api/admin/models/rename', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': modelsForm.querySelector('input[name="csrf_token"]').value,
                 },
                 body: JSON.stringify({ category: type, code, display_name: displayName }),
             })

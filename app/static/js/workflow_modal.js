@@ -187,8 +187,8 @@ async function _openWorkflowModal(transcriptionId) {
   updateSelect(promptSelect);
 
   try {
-    const response = await fetch("/api/user/prompts", {
-        headers: { Accept: "application/json", "X-CSRFToken": window.csrfToken }
+    const response = await window.apiFetch("/api/user/prompts", {
+        headers: { Accept: "application/json" }
     });
 
     const existingLoadingOption = qs("loading-workflows-option");
@@ -410,12 +410,11 @@ async function _handleSubmitWorkflow() {
         const payload = { prompt };
         if (promptId) payload.prompt_id = promptId;
 
-        const response = await fetch(`/api/transcriptions/${transcriptionId}/workflow`, {
+        const response = await window.apiFetch(`/api/transcriptions/${transcriptionId}/workflow`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Accept: "application/json",
-                "X-CSRFToken": window.csrfToken
+                Accept: "application/json"
             },
             body: JSON.stringify(payload)
         });

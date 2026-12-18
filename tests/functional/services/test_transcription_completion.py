@@ -33,18 +33,11 @@ def _get_job(app, job_id: str, user_id: int):
     return job
 
 
-def test_transcriptions_schema_adds_completed_at_to_existing_table(
+def test_transcriptions_schema_has_nullable_completed_at(
     app, logged_in_client_with_permissions
 ):
     with app.app_context():
         cursor = transcription_model.get_cursor()
-        cursor.execute("SHOW COLUMNS FROM transcriptions LIKE 'completed_at'")
-        if cursor.fetchone():
-            cursor.execute("ALTER TABLE transcriptions DROP COLUMN completed_at")
-            transcription_model.get_db().commit()
-
-        transcription_model.init_db_command()
-
         cursor.execute(
             """
             SELECT DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
@@ -97,15 +90,6 @@ def test_transcription_warning_flag_is_persisted(
     app, logged_in_client_with_permissions
 ):
     user = _get_test_user()
-
-    with app.app_context():
-        cursor = transcription_model.get_cursor()
-        cursor.execute("SHOW COLUMNS FROM transcriptions LIKE 'has_transcription_warning'")
-        if cursor.fetchone():
-            cursor.execute("ALTER TABLE transcriptions DROP COLUMN has_transcription_warning")
-            transcription_model.get_db().commit()
-        transcription_model.init_db_command()
-
     job_id = _create_job(app, user.id)
     assert _get_job(app, job_id, user.id)["has_transcription_warning"] is False
 

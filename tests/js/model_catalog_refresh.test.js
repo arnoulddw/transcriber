@@ -13,6 +13,7 @@ global.document = {
     addEventListener() {},
 };
 
+require('../../app/static/js/http.js'); // window.apiFetch, loaded first as in base.html
 const { refreshModelCatalogGlobals } = require('../../app/static/js/user_settings.js');
 
 // Each test starts from the same pristine catalog snapshot because all tests

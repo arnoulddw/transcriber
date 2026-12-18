@@ -1,12 +1,6 @@
-import os
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-
-os.environ.setdefault("SECRET_KEY", "test-secret")
-os.environ.setdefault("MYSQL_USER", "test")
-os.environ.setdefault("MYSQL_PASSWORD", "test")
-os.environ.setdefault("MYSQL_DB", "test_db")
 
 from flask import Flask
 
@@ -14,11 +8,15 @@ from app.api import auth
 
 
 def test_transcription_csrf_refresh_bypasses_browser_cache_and_asset_cache():
-    script = Path("app/static/js/main_actions.js").read_text(encoding="utf-8")
+    # The refresh lives in the shared http.js; main_actions.js retries with it.
+    script = Path("app/static/js/http.js").read_text(encoding="utf-8")
+    actions_script = Path("app/static/js/main_actions.js").read_text(encoding="utf-8")
     base_template = Path("app/templates/base.html").read_text(encoding="utf-8")
 
-    assert "fetch('/api/csrf-token'" in script
+    assert "apiFetch('/api/csrf-token'" in script
     assert "cache: 'no-store'" in script
+    assert "await window.refreshCsrfToken();" in actions_script
+    assert "filename='js/http.js', v=build_timestamp" in base_template
     assert "filename='js/main_actions.js', v=build_timestamp" in base_template
 
 

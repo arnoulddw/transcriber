@@ -2,7 +2,6 @@
 
 import os
 import logging
-import fcntl # For file locking
 import decimal
 import secrets
 from datetime import datetime, timezone
@@ -32,98 +31,12 @@ from app.models.role import Role
 from app.services import user_service, auth_service, access_service
 from app.core.decorators import has_live_access
 from app.services.auth_service import AuthServiceError
-# --- Import new initialization functions ---
-from app.initialization import (
-    check_initialization_marker,
-    create_initialization_marker,
-    run_initialization_sequence
-)
+from app.initialization import check_initialization_marker
 from app.logging_config import setup_logging, get_logger
 from app.cli import register_cli_commands
 # Import MySQL error class for specific handling if needed later
 from mysql.connector import Error as MySQLError
 
-
-# --- One-time Initialization Management (Using File Lock) ---
-_resources_initialized_in_process = False
-_file_lock_handle = None
-
-def initialize_app_resources(app: Flask):
-    """
-    Handles one-time application initialization (DB, roles, admin) if it is
-    explicitly invoked by an operator or startup process.
-    Uses a non-blocking file lock (fcntl.flock) to ensure only one process succeeds.
-    """
-    global _resources_initialized_in_process, _file_lock_handle
-    logger = get_logger(__name__, component="System:Init")
-
-    is_main_process_or_prod = not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true'
-
-    if not is_main_process_or_prod:
-        logger.debug("Skipping resource initialization in Flask debug reloader sub-process.")
-        return
-
-    if _resources_initialized_in_process:
-        logger.debug("Application resources already initialized in this process. Skipping.")
-        return
-
-    lock_file_path = app.config.get('TASK_LOCK_FILE')
-    if not lock_file_path:
-        logger.error("TASK_LOCK_FILE not configured. Cannot initialize resources safely.")
-        return
-
-    logger.debug(f"Attempting to acquire file lock: {lock_file_path}")
-
-    try:
-        runtime_dir = os.path.dirname(lock_file_path)
-        os.makedirs(runtime_dir, exist_ok=True)
-
-        _file_lock_handle = open(lock_file_path, 'a')
-        fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-        logger.debug("File lock acquired.")
-        initialization_done = False
-        try:
-            with app.app_context():
-                if not check_initialization_marker(app.config):
-                    logger.debug("Initialization marker not found. Running initialization sequence...")
-                    run_initialization_sequence(app)
-                    create_initialization_marker(app.config)
-                    initialization_done = True
-                    logger.info("Initialization sequence completed and marker created.")
-                else:
-                    logger.debug("Initialization marker found. Skipping initialization sequence.")
-                    initialization_done = True
-
-            if initialization_done:
-                _resources_initialized_in_process = True
-                logger.debug("Application resource initialization completed.")
-            else:
-                logger.error("Initialization sequence failed. Background tasks will NOT start.")
-                fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_UN)
-                _file_lock_handle.close()
-                _file_lock_handle = None
-
-        except Exception as e:
-            logger.critical(f"CRITICAL ERROR during initialization or task startup after acquiring lock: {e}", exc_info=True)
-            try:
-                fcntl.flock(_file_lock_handle.fileno(), fcntl.LOCK_UN)
-                _file_lock_handle.close()
-                _file_lock_handle = None
-            except Exception as lock_release_err:
-                logger.error(f"Failed to release lock after error: {lock_release_err}")
-
-    except BlockingIOError:
-        logger.debug("File lock already held by another process. Skipping resource initialization.")
-        if _file_lock_handle:
-            _file_lock_handle.close()
-            _file_lock_handle = None
-    except Exception as e:
-        logger.error(f"Error acquiring file lock: {e}", exc_info=True)
-        if _file_lock_handle:
-            try: _file_lock_handle.close()
-            except Exception: pass
-            _file_lock_handle = None
 
 # --- Timezone Formatting Filter ---
 def format_datetime_tz(value, format=None): # format arg is now ignored
@@ -331,6 +244,8 @@ def create_app(config_class=Config) -> Flask:
 
 
     # Register Request Hooks
+    initialization_state = {'complete': False}
+
     @app.before_request
     def before_request_func():
         g.csp_nonce = secrets.token_urlsafe(24)
@@ -343,14 +258,17 @@ def create_app(config_class=Config) -> Flask:
         if current_app.testing:
             _req_logger.debug("Bypassing initialization gate in testing mode.")
             g.initialization_complete = True
+        elif initialization_state['complete']:
+            # The marker is only ever created, so one successful check is enough.
+            g.initialization_complete = True
         else:
             g.initialization_complete = False
             try:
                 if 'INIT_MARKER_FILE' in current_app.config:
                     g.initialization_complete = check_initialization_marker()
+                    initialization_state['complete'] = g.initialization_complete
                 else:
                     _req_logger.debug("Skipping initialization check: INIT_MARKER_FILE not in config.")
-                    g.initialization_complete = False
             except Exception as init_check_err:
                 _req_logger.error(f"Error checking initialization marker during request: {init_check_err}")
 
@@ -445,6 +363,15 @@ def create_app(config_class=Config) -> Flask:
     # Register Context Processors
     @app.context_processor
     def inject_global_vars():
+        # Several templates can render in one request (e.g. an e-mail body
+        # in HTML and text); build the catalog context only once.
+        user_key = current_user.get_id() if current_user.is_authenticated else None
+        cached = g.get('_global_template_vars')
+        if cached is None or cached[0] != user_key:
+            cached = g._global_template_vars = (user_key, _build_global_template_vars())
+        return cached[1]
+
+    def _build_global_template_vars():
         user: Optional[User] = current_user if current_user.is_authenticated else None
         role: Optional[Role] = user.role if user else None
         is_multi = access_service.is_team_mode()
@@ -486,21 +413,6 @@ def create_app(config_class=Config) -> Flask:
                 # older browser state while new selectors use model_key.
                 api_name_map_for_frontend_subset.setdefault(code, display_name)
 
-        def _update_live_model_context(entries):
-            for live_entry in entries:
-                code = str(live_entry.get('code') or '').strip()
-                model_key = str(live_entry.get('model_key') or code).strip()
-                display_name = live_entry.get('display_name')
-                if model_key:
-                    api_name_map_for_frontend_subset[model_key] = display_name
-                if code:
-                    # Keep the bare alias for historical transcript metadata
-                    # and older browser state.
-                    api_name_map_for_frontend_subset.setdefault(code, display_name)
-
-        live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
-        _update_live_model_context(live_transcription_models)
-
         color_name_map = {
             "#ffffff": "Default", "#ffd1dc": "Pink", "#aec6cf": "Blue Grey",
             "#cfffd1": "Mint Green", "#fffacd": "Lemon", "#e6e6fa": "Lavender",
@@ -514,43 +426,29 @@ def create_app(config_class=Config) -> Flask:
             except Exception as e:
                 _ctx_logger.error(f"Error fetching initial key status: {e}", exc_info=True)
             if role:
-                user_permissions = {
-                    'use_api_openai': role.use_api_openai,
-                    'use_api_assemblyai': role.use_api_assemblyai,
-                    'use_api_google': role.use_api_google,
-                    'use_api_openai_whisper': role.use_api_openai_whisper,
-                    'use_api_openai_gpt_4o_transcribe': role.use_api_openai_gpt_4o_transcribe,
-                    'use_api_openai_live_transcribe': role.use_api_openai_live_transcribe,
-                    'use_api_google_gemini': role.use_api_google_gemini,
-                    'use_api_openrouter': role.use_api_openrouter,
-                    'allow_large_files': role.allow_large_files,
-                    'allow_context_prompt': role.allow_context_prompt,
-                    'allow_download_transcript': role.allow_download_transcript,
-                    'allow_api_key_management': role.allow_api_key_management,
-                    'allow_public_api_access': getattr(role, 'allow_public_api_access', False),
-                    'access_admin_panel': access_service.can_access_admin_panel(user),
-                    'allow_workflows': role.allow_workflows,
-                    'manage_workflow_templates': role.manage_workflow_templates,
-                    'allow_auto_title_generation': role.allow_auto_title_generation,
-                    'allow_speaker_diarization': role.allow_speaker_diarization
-                }
-
-            live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
-            _update_live_model_context(live_transcription_models)
+                user_permissions = role.permission_flags()
+                user_permissions['access_admin_panel'] = access_service.can_access_admin_panel(user)
 
             # ``initial_key_status`` already contains the admin-configured
             # models shared with users who cannot manage their own keys.
-            effective_key_status = dict(initial_key_status)
-            for service in ('openai', 'assemblyai', 'gemini', 'openrouter'):
-                effective_key_status[service] = bool(
-                    effective_key_status.get(service)
-                    or app.config.get(f'{service.upper()}_API_KEY')
-                )
             llm_model_catalog = llm_catalog_model.filter_models_by_api_key_status(
                 llm_model_catalog,
-                effective_key_status,
+                access_service.merge_env_provider_keys(initial_key_status),
                 allow_provider_wide=not is_multi,
             )
+
+        # Catalog live models plus any OpenRouter live slugs from saved keys.
+        live_transcription_models = transcription_catalog_model.get_live_models(initial_key_status)
+        for live_entry in live_transcription_models:
+            code = str(live_entry.get('code') or '').strip()
+            model_key = str(live_entry.get('model_key') or code).strip()
+            display_name = live_entry.get('display_name')
+            if model_key:
+                api_name_map_for_frontend_subset[model_key] = display_name
+            if code:
+                # Keep the bare alias for historical transcript metadata
+                # and older browser state.
+                api_name_map_for_frontend_subset.setdefault(code, display_name)
 
         available_transcription_models = transcription_catalog_model.build_model_options(
             catalog_models,
@@ -604,9 +502,7 @@ def create_app(config_class=Config) -> Flask:
             supported_languages=supported_languages,
             SUPPORTED_UI_LANGS_CONFIG=supported_ui_languages,
             API_NAME_MAP_FRONTEND=api_name_map_for_frontend_subset,
-            TRANSCRIPTION_MODEL_CATALOG=available_transcription_models,
             live_transcription_models=live_transcription_models,
-            LIVE_TRANSCRIPTION_MODELS=live_transcription_models,
             LLM_MODEL_CATALOG=llm_model_catalog,
             COLOR_NAME_MAP=color_name_map,
             app_debug=app.debug,
@@ -720,12 +616,6 @@ def create_app(config_class=Config) -> Flask:
         error_message = _('File is too large. The maximum allowed file size is %(size)sMB.', size=max_size_mb)
         return jsonify({'error': error_message, 'code': 'SIZE_LIMIT_EXCEEDED'}), 413
 
-
-    # --- MODIFIED: REMOVED automatic initialization call ---
-    # Initialization is now handled by the test runner or a production startup script.
-    # initialize_app_resources(app)
-
-    # --- MODIFIED: REMOVED old locale selector definition ---
 
     register_cli_commands(app)
     _sys_logger.info("Application initialization complete.")

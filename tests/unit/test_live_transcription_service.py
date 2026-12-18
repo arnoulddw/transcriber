@@ -34,6 +34,7 @@ def personal_mode_owner(monkeypatch):
     permission is granted and saved keys are checked before the .env key.
     Tests that exercise denial or saved keys override these."""
     monkeypatch.setattr(service, "check_permission", MagicMock(return_value=True))
+    monkeypatch.setattr(service.user_service, "check_permission", service.check_permission)
     monkeypatch.setattr(service.user_service, "get_decrypted_api_key", MagicMock(return_value=None))
     monkeypatch.setattr(service.user_service, "get_user_api_key_status", MagicMock(return_value={}))
 
@@ -296,6 +297,7 @@ def test_create_session_enforces_resolved_provider_permission(
     monkeypatch.setattr(service, "_validate_settings", lambda *_: ("auto", ""))
     monkeypatch.setattr(service, "_resolve_live_model", lambda *_: model)
     monkeypatch.setattr(service, "check_permission", MagicMock(return_value=False))
+    monkeypatch.setattr(service.user_service, "check_permission", service.check_permission)
 
     with live_app.app_context(), pytest.raises(
         service.LiveTranscriptionPermissionError,
@@ -1127,6 +1129,7 @@ def test_resolve_openai_key_falls_back_to_global_for_managed_users(
     user = SimpleNamespace(id=7)
     monkeypatch.setattr(service.user_service, "get_decrypted_api_key", lambda *_: None)
     monkeypatch.setattr(service, "check_permission", lambda *_: False)
+    monkeypatch.setattr(service.user_service, "check_permission", lambda *_: False)
 
     with live_app.app_context():
         assert service._resolve_openai_api_key(user) == "server-only-openai-key"
@@ -1197,6 +1200,7 @@ def test_finalize_session_dispatches_title_generation(live_app, monkeypatch):
     )
     monkeypatch.setattr(service.time, "time", lambda: 1060.0)
     monkeypatch.setattr(service, "check_permission", lambda *_: True)
+    monkeypatch.setattr(service.user_service, "check_permission", lambda *_: True)
     monkeypatch.setattr(service.transcription_model, "get_transcription_by_id", lambda *_: None)
     monkeypatch.setattr(service.transcription_model, "create_transcription_job", MagicMock())
     monkeypatch.setattr(service.transcription_model, "update_transcription_cost", MagicMock())

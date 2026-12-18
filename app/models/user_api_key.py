@@ -31,64 +31,6 @@ def init_db_command() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             """
         )
-        # Ensure columns are correctly typed if table already exists
-        for col_name, col_def in (
-            ("created_at", "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"),
-            ("updated_at", "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"),
-        ):
-            cursor.execute("SHOW COLUMNS FROM user_api_keys LIKE %s", (col_name,))
-            col_info = cursor.fetchone()
-            cursor.fetchall()
-            col_type = (col_info.get('Type') if isinstance(col_info, dict) else (col_info[1] if col_info else "")).lower()
-            if col_info and 'timestamp' not in col_type:
-                logging.info(f"{log_prefix} Converting '{col_name}' column on 'user_api_keys' table to TIMESTAMP.")
-                cursor.execute(f"ALTER TABLE user_api_keys MODIFY COLUMN {col_name} {col_def}")
-
-        # Add columns introduced after the original provider-wide schema.
-        for col_name, col_def, position in (
-            ("model_slug", "VARCHAR(120) NOT NULL DEFAULT ''", "AFTER provider_code"),
-            ("model_purposes", "VARCHAR(64) NOT NULL DEFAULT 'transcription'", "AFTER model_slug"),
-            ("last_used_at", "TIMESTAMP NULL DEFAULT NULL", "AFTER updated_at"),
-        ):
-            cursor.execute("SHOW COLUMNS FROM user_api_keys LIKE %s", (col_name,))
-            col_info = cursor.fetchone()
-            cursor.fetchall()
-            if not col_info:
-                logging.info(f"{log_prefix} Adding '{col_name}' column to 'user_api_keys'.")
-                cursor.execute(
-                    f"ALTER TABLE user_api_keys ADD COLUMN {col_name} {col_def} {position}"
-                )
-
-        # Create the replacement index before dropping the legacy one. The
-        # legacy index may be the only index currently supporting the foreign
-        # key on user_id, so MySQL rejects dropping it until another suitable
-        # index exists.
-        cursor.execute("SHOW INDEX FROM user_api_keys WHERE Key_name = 'uq_user_provider_model'")
-        scoped_unique_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not scoped_unique_exists:
-            logging.info(f"{log_prefix} Adding uq_user_provider_model index.")
-            cursor.execute(
-                "ALTER TABLE user_api_keys ADD UNIQUE INDEX "
-                "uq_user_provider_model (user_id, provider_code, model_slug)"
-            )
-
-        cursor.execute("SHOW INDEX FROM user_api_keys WHERE Key_name = 'uq_user_provider'")
-        legacy_unique_exists = cursor.fetchone()
-        cursor.fetchall()
-        if legacy_unique_exists:
-            logging.info(f"{log_prefix} Replacing legacy uq_user_provider index.")
-            cursor.execute("ALTER TABLE user_api_keys DROP INDEX uq_user_provider")
-
-        cursor.execute("SHOW INDEX FROM user_api_keys WHERE Key_name = 'idx_user_api_key_last_used'")
-        last_used_index_exists = cursor.fetchone()
-        cursor.fetchall()
-        if not last_used_index_exists:
-            cursor.execute(
-                "ALTER TABLE user_api_keys ADD INDEX idx_user_api_key_last_used "
-                "(user_id, provider_code, last_used_at)"
-            )
-
         get_db().commit()
         logging.info(f"{log_prefix} 'user_api_keys' table schema verified/initialized.")
     except MySQLError as err:
