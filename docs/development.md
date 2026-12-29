@@ -6,7 +6,7 @@
 
 ## Local development
 
-Python 3.14, Node.js 24, MySQL 8, and FFmpeg match the container and CI environments.
+Python 3.14, Node.js 24, MySQL 8.4, and FFmpeg match the container and CI environments.
 
 ```bash
 python3.14 -m venv venv
