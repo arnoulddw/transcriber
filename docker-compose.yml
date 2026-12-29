@@ -13,7 +13,7 @@
 
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: transcriber-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-transcriber-root}
@@ -33,6 +33,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      # The first start after a MySQL version change upgrades the data files
+      # before accepting connections. Do not count that time as failure.
+      start_period: 10m
 
   transcriber:
     build:

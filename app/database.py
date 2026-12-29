@@ -35,8 +35,7 @@ def init_pool(app: Flask) -> None:
             password=mysql_config['password'],
             database=mysql_config['database'],
             # Recommended settings for reliability
-            pool_reset_session=True, # Reset session variables on connection release
-            auth_plugin='mysql_native_password' # Explicitly set for compatibility
+            pool_reset_session=True # Reset session variables on connection release
         )
         logging.info("[DB:Pool] MySQL connection pool initialized successfully.")
     except Error as err:

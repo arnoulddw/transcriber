@@ -49,7 +49,7 @@ Two containers:
 
 | Service | Purpose |
 |---|---|
-| `mysql` | MySQL 8 database. Data lives in the `mysql_data` Docker volume |
+| `mysql` | MySQL 8.4 LTS database. Data lives in the `mysql_data` Docker volume |
 | `transcriber` | The whole app. On start it creates the schema, runs migrations, and seeds roles, languages, and the owner account. Then it runs two processes: the web app (Gunicorn) and the background worker for transcription, workflow, and title jobs. Retention cleanup runs every six hours as a thread inside the worker |
 
 The worker runs outside Gunicorn, so restarting web workers never loses accepted jobs. Jobs are queued in MySQL and picked up again after a container restart. If either process stops, or the cleanup thread dies, the container exits and Docker restarts it.
@@ -84,7 +84,7 @@ If you already have a running install that relies on `runtime/secret_key`, movin
 
 ## Published Docker image
 
-The image is published as [`arnoulddw/transcriber`](https://hub.docker.com/r/arnoulddw/transcriber). It needs a MySQL 8 database you provide. Like the Compose setup, one container runs the web app, the background worker, and retention cleanup.
+The image is published as [`arnoulddw/transcriber`](https://hub.docker.com/r/arnoulddw/transcriber). It needs a MySQL 8.4 database you provide. Like the Compose setup, one container runs the web app, the background worker, and retention cleanup.
 
 ```bash
 docker run -d \
@@ -118,3 +118,26 @@ docker compose up -d --build
 ```
 
 On start, the app applies any pending database migrations automatically.
+
+### Upgrading MySQL 8.0 to 8.4
+
+Compose now uses MySQL 8.4 LTS, because MySQL 8.0 reached end of life in April 2026. The first start on 8.4 upgrades the data in the `mysql_data` volume. **This cannot be undone:** MySQL 8.0 cannot open the volume afterwards, so make a backup first.
+
+1. Before you run `git pull` or recreate the containers, stop the app and back up the database while MySQL 8.0 is still running:
+
+   ```bash
+   docker compose stop transcriber
+   docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --triggers --databases "$MYSQL_DATABASE"' > transcriber-backup.sql
+   ```
+
+   Check that the last line of `transcriber-backup.sql` starts with `-- Dump completed`. Keep the file somewhere private: it contains your data.
+
+2. Check how the database accounts sign in:
+
+   ```bash
+   docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SELECT user, host, plugin FROM mysql.user"'
+   ```
+
+   MySQL 8.4 turns off `mysql_native_password` by default. If an account you use has that plugin, switch it with `ALTER USER 'name'@'host' IDENTIFIED WITH caching_sha2_password BY 'password';` before upgrading. Accounts created by Compose on MySQL 8.0 already use `caching_sha2_password`.
+
+3. Run the update commands above. Follow the upgrade with `docker compose logs -f mysql`. It can take a minute or more, and the app waits for it to finish. Do not stop the `mysql` container in the meantime.

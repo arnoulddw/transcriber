@@ -6,7 +6,7 @@
 
 ## Local development
 
-Python 3.11, Node.js 22, MySQL 8, and FFmpeg match the container and CI environments.
+Python 3.11, Node.js 22, MySQL 8.4, and FFmpeg match the container and CI environments.
 
 ```bash
 python3.11 -m venv venv
