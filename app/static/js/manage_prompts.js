@@ -258,7 +258,7 @@ function populateColorPicker(containerId, hiddenInputId) {
         // Base border is always visible: a border-transparent base loses the
         // cascade against .border-*color* rules in the compiled CSS (they come
         // earlier), which made the white swatch invisible on the card.
-        option.className = 'flex-shrink-0 w-badge h-badge rounded-full cursor-pointer border border-black/10 transition-all duration-200 ease-in-out';
+        option.className = 'shrink-0 w-badge h-badge rounded-full cursor-pointer border border-black/10 transition-all duration-200 ease-in-out';
         option.dataset.color = color;
         option.style.backgroundColor = color;
         option.setAttribute('title', colorNameMap[color] || color); // Tooltip with color name
@@ -383,7 +383,7 @@ function addPromptToList(prompt, prepend = false) {
 
     const actionButtonsHtml = isSystemDefined
         ? ''
-        : `<div class="flex-shrink-0 flex gap-0.5">
+        : `<div class="shrink-0 flex gap-0.5">
             <button class="edit-prompt-btn icon-btn" title="Edit workflow">
                 <span class="sr-only">Edit</span>
                 <i class="material-icons text-base">edit</i>
@@ -395,7 +395,7 @@ function addPromptToList(prompt, prepend = false) {
         </div>`;
 
     listItem.innerHTML = `
-        <div class="flex-grow min-w-0">
+        <div class="grow min-w-0">
             <div class="flex items-center">
                 <div class="prompt-label-pill inline-block px-3 py-1 text-xs font-semibold rounded-full"
                      style="background-color: ${window.escapeHtml(bgColor)}; color: ${window.escapeHtml(textColor)};">

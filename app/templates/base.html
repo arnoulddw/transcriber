@@ -15,7 +15,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+    {# In a layer (the first, so the weakest): Google sets font-size: 24px on .material-icons, and unlayered CSS would beat our text-* sizes. #}
+    <style>@import url("https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined") layer(vendor);</style>
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/tailwind_output.css', v=build_timestamp) if build_timestamp else url_for('static', filename='css/tailwind_output.css') }}">
     {# main.css is mostly empty after Tailwind migration, can be removed in Phase 6 if it remains so. #}
@@ -57,16 +58,16 @@
                     <div class="flex items-center">
                         {% if can_use_live %}
                             <a href="{{ url_for('main.live') }}"
-                               class="inline-flex h-9 items-center rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-primary hover:bg-primary-track focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-primary aria-[current=page]:text-white lg:hidden"
+                               class="inline-flex h-9 items-center rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-primary hover:bg-primary-track focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-primary aria-[current=page]:text-white lg:hidden"
                                {% if request.endpoint == 'main.live' %}aria-current="page"{% endif %}>
                                 <i class="material-icons mr-1.5 text-base" aria-hidden="true">graphic_eq</i>
                                 {{ _('Live') }}
                             </a>
                         {% endif %}
-                        <div class="hidden lg:flex lg:items-center lg:space-x-4">
+                        <div class="max-lg:hidden lg:flex lg:items-center lg:space-x-4">
                             {% if can_use_live %}
                                 <a href="{{ url_for('main.live') }}"
-                                   class="inline-flex h-9 items-center rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-primary hover:bg-primary-track focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-primary aria-[current=page]:text-white"
+                                   class="inline-flex h-9 items-center rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-primary hover:bg-primary-track focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-primary aria-[current=page]:text-white"
                                    {% if request.endpoint == 'main.live' %}aria-current="page"{% endif %}>
                                     <i class="material-icons mr-1.5 text-base" aria-hidden="true">graphic_eq</i>
                                     {{ _('Live') }}
@@ -76,7 +77,7 @@
                                 {% if current_user.is_authenticated %}
                                     <div class="relative" id="desktop-user-menu-container">
                                         <button type="button"
-                                                class="flex h-9 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+                                                class="flex h-9 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20"
                                                 id="user-menu-button-desktop" aria-expanded="false" aria-haspopup="true" popovertarget="user-dropdown-desktop">
                                             <span class="sr-only">{{ _('Open user menu') }}</span>
                                             <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-full bg-primary text-tag font-semibold uppercase text-white" aria-hidden="true">{{ (display_name | default(current_user.username))[:2] }}</span>
@@ -84,7 +85,7 @@
                                             <i class="material-icons text-lg text-text-muted">expand_more</i>
                                         </button>
                                         <div id="user-dropdown-desktop" popover
-                                             class="menu-popover w-60 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none"
+                                             class="menu-popover w-60 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-hidden"
                                              role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button-desktop" tabindex="-1">
                                             <div role="none">
                                                 <a href="#!" id="profileSettingsBtn" class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-text-strong hover:bg-surface-muted" role="menuitem" tabindex="-1"><i class="material-icons tiny text-text-muted mr-2">person_outline</i>{{ _('User Settings') }}</a>
@@ -122,7 +123,7 @@
                         {% if not current_user.is_authenticated and request.endpoint in ['auth.login', 'auth.register'] %}
                         <div class="relative ml-3" id="language-menu-container">
                             <button type="button"
-                                    class="flex items-center rounded-full px-3 py-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+                                    class="flex items-center rounded-full px-3 py-2 text-sm font-medium text-text-strong hover:bg-surface-muted focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20"
                                     id="language-menu-button" aria-expanded="false" aria-haspopup="true" popovertarget="language-dropdown">
                                 <i class="material-icons mr-1 text-base">language</i>
                                 {% set lang_map_short = {'en': 'EN', 'es': 'ES', 'fr': 'FR', 'nl': 'NL'} %}
@@ -131,7 +132,7 @@
                                 <i class="material-icons ml-1 text-base">arrow_drop_down</i>
                             </button>
                             <div id="language-dropdown" popover
-                                 class="menu-popover w-40 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-none"
+                                 class="menu-popover w-40 bg-white rounded-2xl shadow-menu p-1.5 focus:outline-hidden"
                                  role="menu" aria-orientation="vertical" aria-labelledby="language-menu-button" tabindex="-1">
                                 <div role="none">
                                 {% set lang_map_full = {'en': 'English', 'es': _('Español'), 'fr': _('Français'), 'nl': _('Nederlands')} %}
@@ -209,7 +210,7 @@
         {% endif %}
     </header>
 
-    <main class="{% block main_class %}flex-grow pt-6 pb-12{% endblock %}">
+    <main class="{% block main_class %}grow pt-6 pb-12{% endblock %}">
         {% block flash_messages %}
         <div class="flash-messages-wrapper">
             {% include 'layout/components/flash_messages.html' %}

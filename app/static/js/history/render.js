@@ -158,7 +158,7 @@ function addTranscriptionToHistory(transcription, canDownload, canRunWorkflow, p
         <div class="${historyItemContentClasses.join(' ')}">
             <div class="${transcriptPanelClasses.join(' ')}">
                 <div class="flex justify-between items-start gap-4">
-                    <div class="flex-grow min-w-0">
+                    <div class="grow min-w-0">
                         <div class="title-wrapper">
                             <b id="title-${transcription.id}" class="text-text-strong font-medium min-w-0 break-words leading-tight">
                                 ${window.escapeHtml(initialTitleText)}<i class="material-icons tiny text-primary align-middle ml-1 ${showInitialTitleIcon ? '' : 'hidden'}" id="title-icon-${transcription.id}">auto_awesome</i>${transcriptionWarningIconHtml}
@@ -169,7 +169,7 @@ function addTranscriptionToHistory(transcription, canDownload, canRunWorkflow, p
                             ${transcription.status === 'error' ? '<span class="text-red-600"> (Failed)</span>' : ''}
                         </p>
                     </div>
-                    <div class="secondary-content history-item-actions flex-shrink-0 flex gap-0.5">
+                    <div class="secondary-content history-item-actions shrink-0 flex gap-0.5">
                         <button type="button" class="copy-btn icon-btn" title="Copy transcript">
                             <i class="material-icons text-base">content_copy</i>
                         </button>

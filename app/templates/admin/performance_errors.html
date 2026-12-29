@@ -29,7 +29,7 @@
             <h3 class="section-title mb-4">Overall transcription error rate (%)</h3>
             <div class="table-card overflow-x-auto mt-4">
                 <table class="table-shell min-w-full divide-y divide-border-default data-table">
-                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                    <thead class="bg-surface-muted max-sm:hidden">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Period</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Rate</th>
@@ -54,7 +54,7 @@
             <h3 class="section-title mb-4">API-specific transcription error rates (%)</h3>
             <div class="table-card overflow-x-auto mt-4">
                 <table class="table-shell min-w-full divide-y divide-border-default data-table">
-                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                    <thead class="bg-surface-muted max-sm:hidden">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider whitespace-normal leading-tight">API</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Last 24h</th>
@@ -108,7 +108,7 @@
                         class="tab-button whitespace-nowrap py-3 px-1 sm:px-2 md:px-4 border-b-2 font-medium text-xs sm:text-sm
                                ui-selected:text-primary ui-selected:border-primary
                                ui-not-selected:text-text-muted ui-not-selected:hover:text-text-strong ui-not-selected:hover:border-border-default ui-not-selected:border-transparent
-                               focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-opacity-75 rounded-t-md"
+                               focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/75 rounded-t-md"
                     >
                         {{ period_info.label }}
                     </button>
@@ -130,7 +130,7 @@
                         {% if errors %}
                             <div class="table-card overflow-x-auto mt-4">
                                 <table class="table-shell min-w-full divide-y divide-border-default common-errors-table data-table">
-                                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                                    <thead class="bg-surface-muted max-sm:hidden">
                                         <tr>
                                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Error Message</th>
                                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Count</th>
@@ -165,7 +165,7 @@
             <h3 class="section-title mb-4">Overall workflow error rate (%)</h3>
             <div class="table-card overflow-x-auto mt-4">
                 <table class="table-shell min-w-full divide-y divide-border-default data-table">
-                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                    <thead class="bg-surface-muted max-sm:hidden">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Period</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Rate</th>
@@ -191,7 +191,7 @@
             <h3 class="section-title mb-4">Workflow model error rates (%)</h3>
             <div class="table-card overflow-x-auto mt-4">
                 <table class="table-shell min-w-full divide-y divide-border-default data-table">
-                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                    <thead class="bg-surface-muted max-sm:hidden">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider whitespace-normal leading-tight">Model</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Last 24h</th>
@@ -243,7 +243,7 @@
                         class="tab-button whitespace-nowrap py-3 px-1 sm:px-2 md:px-4 border-b-2 font-medium text-xs sm:text-sm
                                ui-selected:text-primary ui-selected:border-primary
                                ui-not-selected:text-text-muted ui-not-selected:hover:text-text-strong ui-not-selected:hover:border-border-default ui-not-selected:border-transparent
-                               focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-opacity-75 rounded-t-md"
+                               focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/75 rounded-t-md"
                     >
                         {{ period_info.label }}
                     </button>
@@ -265,7 +265,7 @@
                         {% if errors %}
                             <div class="table-card overflow-x-auto mt-4">
                                 <table class="table-shell min-w-full divide-y divide-border-default common-errors-table data-table">
-                                    <thead class="bg-surface-muted hidden sm:table-header-group">
+                                    <thead class="bg-surface-muted max-sm:hidden">
                                         <tr>
                                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Error Message</th>
                                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Count</th>

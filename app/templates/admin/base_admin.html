@@ -35,13 +35,13 @@
         {# Admin Sidebar Navigation #}
         <aside id="admin-sidebar"
                class="admin-sidebar fixed inset-y-0 left-0 bg-surface w-64 shadow-surface-xl transform -translate-x-full transition-[transform,width] duration-300 ease-in-out z-30
-                      lg:translate-x-0 lg:block lg:flex-shrink-0 lg:pt-16 lg:shadow-none"> {# REMOVED lg:static, lg:inset-0. lg:pt-16 ensures content is below header for fixed sidebar #}
+                      lg:translate-x-0 lg:block lg:shrink-0 lg:pt-16 lg:shadow-none"> {# REMOVED lg:static, lg:inset-0. lg:pt-16 ensures content is below header for fixed sidebar #}
             <div class="flex flex-col h-full">
                 {# Sidebar Header (visible on mobile, part of main nav on desktop) #}
                 <div class="admin-sidebar-head flex items-center justify-between gap-2 px-5 pb-3 pt-5 lg:pt-4">
                     <h2 id="admin-sidebar-title" class="eyebrow admin-nav-label">Admin panel</h2>
                     {# Desktop: collapse to an icon rail (expanded by default) #}
-                    <button type="button" id="admin-sidebar-collapse" class="icon-btn hidden lg:inline-flex" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <button type="button" id="admin-sidebar-collapse" class="icon-btn max-lg:hidden" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
                         <i class="material-icons text-xl" aria-hidden="true">first_page</i>
                     </button>
                     <button type="button" id="close-admin-sidebar-button" class="modal-close lg:hidden">
@@ -49,7 +49,7 @@
                         <i class="material-icons">close</i>
                     </button>
                 </div>
-                <nav class="flex flex-grow flex-col gap-0.5 overflow-y-auto px-3 pb-4" aria-label="Admin">
+                <nav class="flex grow flex-col gap-0.5 overflow-y-auto px-3 pb-4" aria-label="Admin">
                     <a href="{{ url_for('admin_panel.dashboard') }}"
                        class="admin-nav-link{% if request.endpoint == 'admin_panel.dashboard' %} is-active{% endif %}" title="Dashboard"{% if request.endpoint == 'admin_panel.dashboard' %} aria-current="page"{% endif %}>
                         <i class="material-icons" aria-hidden="true">dashboard</i><span class="admin-nav-label">Dashboard</span>
@@ -104,7 +104,7 @@
         <div id="admin-sidenav-overlay" class="fixed inset-0 bg-gray-900/40 backdrop-blur-scrim hidden z-20 lg:hidden transition-opacity duration-300 ease-in-out opacity-0"></div>
 
         {# Main Admin Content Area #}
-        <main class="admin-main flex-grow min-w-0 py-4 px-0 sm:px-4 lg:ml-64 lg:pt-4">
+        <main class="admin-main grow min-w-0 py-4 px-0 sm:px-4 lg:ml-64 lg:pt-4">
             <div class="container mx-auto">
                 <div class="px-4 py-2 sm:px-6">
                     <h1 class="page-title mb-8">{% block subtitle %}Panel{% endblock %}</h1>

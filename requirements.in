@@ -2,8 +2,8 @@
 # requirements.txt is the pinned lock file generated from this list; the
 # Docker image and CI install requirements.txt.
 #
-# After editing this file, regenerate the lock for Python 3.11:
-#   uv pip compile requirements.in --python-version 3.11 -o requirements.txt
+# After editing this file, regenerate the lock for Python 3.14:
+#   uv pip compile requirements.in --python-version 3.14 -o requirements.txt
 
 # Web framework and extensions
 Flask
@@ -28,7 +28,6 @@ mysql-connector-python
 # AI providers
 assemblyai
 google-genai
-google-api-core
 openai
 
 # Google sign-in

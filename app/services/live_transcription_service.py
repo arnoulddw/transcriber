@@ -23,6 +23,7 @@ from app.models import live_session as live_session_model
 from app.models import transcription as transcription_model
 from app.models import transcription_catalog as transcription_catalog_model
 from app.services import pricing_service, user_service
+from app.services.api_clients.gemini_common import GEMINI_HTTP_OPTIONS
 from app.services.openrouter import normalize_openrouter_model
 from app.services.user_service import MissingApiKeyError
 from app.tasks.background_queue import enqueue_title_generation
@@ -84,7 +85,7 @@ _genai_module: Optional[Any] = None
 
 
 def _gemini_client(api_key: str):
-    return _load_genai().Client(api_key=api_key)
+    return _load_genai().Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
 
 
 def _configured_openrouter_stt_models() -> frozenset[str]:

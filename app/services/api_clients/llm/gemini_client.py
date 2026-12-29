@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any, List, Tuple, Type
 
 # Import Base Class and LLM exceptions
 from .base_llm_client import BaseLLMClient
+from app.services.api_clients.gemini_common import GEMINI_HTTP_OPTIONS, gemini_error_status
 from app.services.api_clients.exceptions import (
     LlmApiError,
     LlmConfigurationError,
@@ -20,7 +21,6 @@ from app.services.api_clients.exceptions import (
 # Import Google GenAI library and specific errors
 try:
     from google import genai
-    from google.api_core import exceptions as google_exceptions
     from google.genai import types as genai_types
     GOOGLE_GENAI_AVAILABLE = True
     get_logger(__name__).debug("Google GenAI library and types imported successfully.")
@@ -28,17 +28,8 @@ except ImportError as e:
     _import_error_message = str(e)
     get_logger(__name__).warning(f"Failed to import google-genai or dependencies: {_import_error_message}. Gemini workflows will not be available.")
     genai = None
-    google_exceptions = None
     genai_types = None
     GOOGLE_GENAI_AVAILABLE = False
-
-# Define specific retryable exceptions from google.api_core
-RETRYABLE_GOOGLE_ERRORS = (
-    google_exceptions.ServiceUnavailable,
-    google_exceptions.InternalServerError,
-    google_exceptions.DeadlineExceeded,
-    google_exceptions.ResourceExhausted, # Rate limiting
-) if google_exceptions else ()
 
 
 def _supports_thinking_budget(model_name: Optional[str]) -> bool:
@@ -64,7 +55,7 @@ class GeminiClient(BaseLLMClient):
             raise ValueError(f"Google GenAI library not installed (Import Error: {_import_error_message}).")
         try:
             # Use genai.Client as shown in the working code and documentation snippet
-            self.client = genai.Client(api_key=api_key)
+            self.client = genai.Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
             # Get model name using the passed config
             self.model_name = self._get_model_name(config) # Store model name for use in generate_text
             self.logger.debug(f"Google GenAI client initialized successfully (will use model '{self.model_name}').")
@@ -200,22 +191,23 @@ class GeminiClient(BaseLLMClient):
             logger.info("Content generation successful.")
             return generated_text.strip()
 
-        # Exception handling remains the same
-        except google_exceptions.ResourceExhausted as e:
-            logger.warning(f"Rate limit error: {e}")
-            raise LlmRateLimitError(f"Gemini: {e}", provider=self._get_api_name()) from e
-        except google_exceptions.InvalidArgument as e:
-             if "safety settings" in str(e).lower():
-                 raise LlmSafetyError(f"Gemini: {e}", provider=self._get_api_name()) from e
-             else:
-                 raise LlmGenerationError(f"Gemini Invalid Argument: {e}", provider=self._get_api_name()) from e
-        except google_exceptions.GoogleAPICallError as api_error:
-            logger.error(f"API call failed: {api_error}", exc_info=True)
-            raise LlmGenerationError(f"Gemini API Error: {api_error}", provider=self._get_api_name()) from api_error
+        except LlmApiError:
+            raise
         except Exception as e:
+            status = gemini_error_status(e)
+            if status in (401, 403):
+                logger.error(f"Authentication error: {e}")
+                raise LlmAuthenticationError(f"Gemini: {e}", provider=self._get_api_name()) from e
+            if status == 429:
+                logger.warning(f"Rate limit error: {e}")
+                raise LlmRateLimitError(f"Gemini: {e}", provider=self._get_api_name()) from e
+            if status == 400 and "safety settings" in str(e).lower():
+                raise LlmSafetyError(f"Gemini: {e}", provider=self._get_api_name()) from e
+            if status is not None:
+                logger.error(f"API call failed: {e}", exc_info=True)
+                raise LlmGenerationError(f"Gemini API Error: {e}", provider=self._get_api_name()) from e
             logger.error(f"Unexpected error during content generation: {e}", exc_info=True)
-            if isinstance(e, (LlmApiError, LlmGenerationError, LlmSafetyError, LlmRateLimitError)): raise e
-            else: raise LlmGenerationError(f"Unexpected error during Gemini generation: {e}", provider=self._get_api_name()) from e
+            raise LlmGenerationError(f"Unexpected error during Gemini generation: {e}", provider=self._get_api_name()) from e
 
     # --- chat_completion and get_embedding remain NotImplemented ---
     def chat_completion(self, messages: List[Dict[str, str]], **kwargs) -> str:
@@ -227,5 +219,5 @@ class GeminiClient(BaseLLMClient):
         raise NotImplementedError("Gemini get_embedding is not implemented.")
 
     def _get_retryable_errors(self) -> Tuple[Type[Exception], ...]:
-        """Return a tuple of retryable Google API errors."""
-        return RETRYABLE_GOOGLE_ERRORS
+        """Return the mapped errors worth retrying."""
+        return (LlmRateLimitError,)

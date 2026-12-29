@@ -6,14 +6,14 @@
 # Node.js is only needed at build time, so it stays in this stage and never
 # ships in the final image.
 # ---------------------------------------------------------------------------
-FROM node:22-trixie-slim AS css-builder
+FROM node:24-trixie-slim AS css-builder
 
 WORKDIR /build
 
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-COPY tailwind.config.js postcss.config.js ./
+COPY tailwind.config.js ./
 COPY app/templates ./app/templates
 COPY app/static ./app/static
 RUN npm run build:css:prod
@@ -24,14 +24,14 @@ RUN npm run build:css:prod
 # libxml2, ...) that carry many unfixed CVEs. A static build of current FFmpeg
 # gives us just the two binaries the app calls: ffmpeg and ffprobe.
 # ---------------------------------------------------------------------------
-FROM mwader/static-ffmpeg:8.1.1 AS ffmpeg
+FROM mwader/static-ffmpeg:9.1-1 AS ffmpeg
 
 # ---------------------------------------------------------------------------
 # Stage 3: runtime image.
 # Alpine ships OpenSSL, zlib and krb5 security fixes faster than Debian, whose
 # trixie OpenSSL had several unfixed high-severity CVEs.
 # ---------------------------------------------------------------------------
-FROM python:3.11-alpine
+FROM python:3.14-alpine
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -57,7 +57,7 @@ COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
 # pip is upgraded to the latest release.
 RUN pip install --no-cache-dir --upgrade pip && \
     (pip uninstall -y setuptools wheel || true) && \
-    rm -rf /usr/local/lib/python3.11/ensurepip/_bundled
+    rm -rf /usr/local/lib/python3.14/ensurepip/_bundled
 
 # Create a non-root user and group for security
 # Set home directory to /app

@@ -2,7 +2,7 @@
 
 The app has one design language. Its tokens live in `tailwind.config.js`, its shared components in `app/static/css/tailwind_input.css`, and `tests/unit/test_design_tokens.py` fails the build when code reaches around them. This page explains the tokens and the rules for using them.
 
-After changing either file, rebuild the CSS with `npm run build:css:prod` and commit `app/static/css/tailwind_output.css`.
+After changing either file, rebuild the CSS with `npm run build:css:prod` and commit `app/static/css/tailwind_output.css`. The build uses Tailwind 4, which reads the config through `@config`.
 
 ## Principles
 
@@ -27,7 +27,7 @@ The palette replaces Tailwind's defaults rather than extending them, so `bg-blue
 | `border-default`, `border-strong` | `#ECEBF0`, `#DCDAE2` | Hairlines, outlined chips and panels |
 | `text-strong`, `text-muted` | `#16121F`, `#6B6877` | Body text, secondary text |
 | `danger`, `success`, `warning` | `#C2352B`, `#15803D`, `#B45309` | Status text and icons |
-| `red-*`, `green-*`, `amber-*` | Tailwind ramps | Status backgrounds only (`bg-red-50`, `bg-green-50`, `bg-amber-50`) |
+| `red-*`, `green-*`, `amber-*` | Tailwind 3 ramps, pinned in the config | Status backgrounds only (`bg-red-50`, `bg-green-50`, `bg-amber-50`) |
 | `workflow-label-*` | pastels | User-chosen workflow label colours (data, not chrome) |
 
 The dropdown chevron is an SVG data URI that can't read tokens. It hard-codes `#5A2BD6`, and a test checks that it matches `primary`.
@@ -95,7 +95,7 @@ Admin tables keep their own 8px `table-card` radius.
 
 ## Components
 
-All of these live in `tailwind_input.css`.
+All of these live in `tailwind_input.css`. Classes that start with `mix-` there are shared bases for `@apply`; never use them in markup.
 
 - **Buttons:** `ui-btn` plus one of the following variants:
   - `ui-btn--primary`: solid purple. Use one per area for the main action.
@@ -140,4 +140,5 @@ All of these live in `tailwind_input.css`.
 6. **Sentence case.** Titles, labels, buttons and tooltips are sentence case (`Upload audio file`, not `Upload Audio File`); only product names and acronyms keep capitals. For an existing Title Case message ID, set the sentence-case English text in `app/translations/en/LC_MESSAGES/messages.po` rather than changing the ID. New strings are written in sentence case.
 7. **JS-rendered markup uses the same classes** as server-rendered markup: history items, workflow panels, key rows, saved workflows.
 8. **Admin tables keep their structure.** Only colours and the font may change.
+9. **`hidden` always wins.** JS toggles it to show and hide things, so no other class can undo it. For a breakpoint, write `max-lg:hidden`, not `hidden lg:flex`.
 
