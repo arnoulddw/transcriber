@@ -12,7 +12,29 @@ from flask_babel import Babel, lazy_gettext as _l
 # Custom Babel class to force American-style number formatting
 
 # Bcrypt for password hashing
-bcrypt = Bcrypt()
+class TruncatingBcrypt(Bcrypt):
+    """Hash only the first 72 bytes of a password, as bcrypt always has.
+
+    bcrypt 4 dropped the rest silently; bcrypt 5 raises ValueError instead.
+    Truncating here keeps existing hashes of long passwords valid. Do not swap
+    this for BCRYPT_HANDLE_LONG_PASSWORDS: it pre-hashes with SHA-256, which
+    would invalidate every stored password.
+    """
+
+    @staticmethod
+    def _truncate(password):
+        if isinstance(password, str):
+            password = password.encode('utf-8')
+        return password[:72]
+
+    def generate_password_hash(self, password, rounds=None):
+        return super().generate_password_hash(self._truncate(password), rounds)
+
+    def check_password_hash(self, pw_hash, password):
+        return super().check_password_hash(pw_hash, self._truncate(password))
+
+
+bcrypt = TruncatingBcrypt()
 
 # LoginManager for handling user sessions
 login_manager = LoginManager()

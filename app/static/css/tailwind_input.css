@@ -1,15 +1,32 @@
 /* static/css/tailwind_input.css */
 
-/*
-Inject Tailwind's base styles, component classes, and utility classes.
-These are processed by PostCSS with the Tailwind plugin.
-*/
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Same parts as `@import "tailwindcss"`, except that the utilities come after
+   our components (see "Utilities" below). */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@config "../../../tailwind.config.js";
 
 @layer base {
+    /* Tailwind 4 dropped these defaults; the design relies on them. */
+    *,
+    ::before,
+    ::after,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: theme('colors.border-default');
+    }
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+    select:disabled {
+        opacity: 0.7;
+    }
+    ::placeholder {
+        color: theme('colors.gray.400');
+        opacity: 1;
+    }
     html {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -23,14 +40,74 @@ These are processed by PostCSS with the Tailwind plugin.
     }
 }
 
-@layer components {
+/* Shared bases. @apply only accepts utilities, so a class that others build on
+   has its rules here as mix-*. These are for @apply only: never use them in
+   markup. The base is applied first so the class's own rules win. */
+@utility mix-btn-base {
+    @apply inline-flex min-h-control items-center justify-center gap-2 rounded-full px-btn py-2 text-sm font-semibold leading-5 transition-colors duration-150 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility mix-btn-primary {
+    @apply mix-btn-base;
+    @apply border border-transparent bg-primary text-white shadow-cta hover:bg-primary-dark;
+}
+@utility mix-btn-secondary {
+    @apply mix-btn-base;
+    @apply border border-transparent bg-surface-muted text-text-strong hover:bg-gray-200;
+}
+@utility mix-btn-danger {
+    @apply mix-btn-base;
+    @apply border border-transparent bg-red-50 text-danger hover:bg-red-100 focus-visible:ring-danger/20;
+}
+@utility mix-chip-toggle {
+    @apply inline-flex min-h-control-sm items-center gap-1.5 rounded-full border border-border-strong bg-transparent px-3 py-0 text-control font-medium text-text-strong transition-colors hover:bg-surface-muted focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
+}
+@utility mix-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+@utility mix-badge-primary {
+    @apply bg-primary-soft text-primary;
+}
+@utility mix-section-heading {
+    @apply text-section font-semibold tracking-heading text-text-strong;
+}
+@utility mix-alert {
+    @apply rounded-card px-4 py-3 flex items-start gap-3 border;
+}
+/* space-* and divide-y as in Tailwind 3: the gap or line goes before each child
+   that follows another, not after every child but the last. The Tailwind 4
+   version leaves a stray gap or line when the last child is hidden. Its own
+   rules are still generated; they are cancelled under "Utilities" below. */
+@utility space-y-* {
+    & > :not([hidden]) ~ :not([hidden]) {
+        margin-top: calc(0.25rem * --value(number));
+        margin-bottom: 0;
+    }
+}
+@utility space-x-* {
+    & > :not([hidden]) ~ :not([hidden]) {
+        margin-left: calc(0.25rem * --value(number));
+        margin-right: 0;
+    }
+}
+@utility divide-y {
+    & > :not([hidden]) ~ :not([hidden]) {
+        border-top-width: 1px;
+        border-bottom-width: 0;
+    }
+}
+/* Offset fixed bottom elements by device safe-area insets */
+@utility safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@layer utilities {
     .live-page {
         @apply overflow-hidden;
         height: 100dvh;
         min-height: 0 !important;
     }
     .live-page > header {
-        @apply flex-shrink-0;
+        @apply shrink-0;
     }
     .live-workspace {
         @apply relative min-h-0 flex flex-1 flex-col bg-white text-text-strong;
@@ -41,7 +118,7 @@ These are processed by PostCSS with the Tailwind plugin.
     /* Heading mirrors .live-control (12px label, 4px gap, 42px row) so the
        eyebrow and status pill line up with the Language/Microphone/Model fields. */
     .live-toolbar__heading {
-        @apply flex flex-shrink-0 flex-col gap-1;
+        @apply flex shrink-0 flex-col gap-1;
     }
     .live-eyebrow {
         @apply text-xs font-semibold uppercase tracking-caps text-text-muted;
@@ -72,10 +149,11 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply min-w-[12rem] flex-1 lg:max-w-[18rem];
     }
     .live-select {
-        @apply form-select h-control rounded-field border-transparent bg-white py-1.5 pl-3 pr-9 text-sm font-medium normal-case tracking-normal text-text-strong shadow-raised focus:border-primary focus:shadow-focus focus:ring-0;
+        @apply form-select;
+        @apply h-control rounded-field border-transparent bg-white py-1.5 pl-3 pr-9 text-sm font-medium normal-case tracking-normal text-text-strong shadow-raised focus:border-primary focus:shadow-focus focus:ring-0;
     }
     .live-icon-button {
-        @apply inline-flex items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-text-strong hover:bg-gray-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40;
+        @apply inline-flex items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-text-strong hover:bg-gray-200 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40;
     }
     .live-icon-button {
         @apply h-control bg-surface-muted px-4;
@@ -94,7 +172,7 @@ These are processed by PostCSS with the Tailwind plugin.
         transform: scaleX(0);
     }
     .live-action-button {
-        @apply inline-flex h-control items-center justify-center gap-2 rounded-full bg-primary px-btn text-sm font-semibold text-white shadow-cta hover:bg-primary-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-wait disabled:opacity-60;
+        @apply inline-flex h-control items-center justify-center gap-2 rounded-full bg-primary px-btn text-sm font-semibold text-white shadow-cta hover:bg-primary-dark focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-wait disabled:opacity-60;
     }
     .live-action-button.is-live {
         @apply bg-gray-900 shadow-none hover:bg-gray-800;
@@ -115,7 +193,7 @@ These are processed by PostCSS with the Tailwind plugin.
         animation: live-lip-in 200ms ease-out;
     }
     .live-lip__action {
-        @apply inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-text-strong transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40;
+        @apply inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-text-strong transition-colors hover:bg-surface-muted focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40;
     }
     .live-lip__action .material-icons {
         @apply text-text-muted;
@@ -151,7 +229,7 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply font-normal tracking-live text-gray-300;
     }
     .live-follow-button {
-        @apply absolute bottom-5 right-5 z-20 inline-flex h-control items-center gap-2 rounded-full bg-primary px-btn text-sm font-semibold text-white shadow-cta hover:bg-primary-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 sm:bottom-7 sm:right-7;
+        @apply absolute bottom-5 right-5 z-20 inline-flex h-control items-center gap-2 rounded-full bg-primary px-btn text-sm font-semibold text-white shadow-cta hover:bg-primary-dark focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20 sm:bottom-7 sm:right-7;
     }
 
     @keyframes live-pulse {
@@ -182,53 +260,55 @@ These are processed by PostCSS with the Tailwind plugin.
        Spacing: 32 between page sections, 20 inside a section, 16 heading -> content. */
 
     .btn-base {
-        @apply inline-flex min-h-control items-center justify-center gap-2 rounded-full px-btn py-2 text-sm font-semibold leading-5 transition-colors duration-150 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50;
+        @apply mix-btn-base;
     }
     .btn-primary {
-        @apply btn-base border border-transparent bg-primary text-white shadow-cta hover:bg-primary-dark;
+        @apply mix-btn-primary;
     }
     .btn-secondary {
-        @apply btn-base border border-transparent bg-surface-muted text-text-strong hover:bg-gray-200;
+        @apply mix-btn-secondary;
     }
     .btn-success {
-        @apply btn-primary;
+        @apply mix-btn-primary;
     }
     .btn-danger {
-        @apply btn-base border border-transparent bg-red-50 text-danger hover:bg-red-100 focus-visible:ring-danger/20;
+        @apply mix-btn-danger;
     }
     .btn-muted {
-        @apply btn-secondary;
+        @apply mix-btn-secondary;
     }
     .btn-save {
-        @apply btn-primary;
+        @apply mix-btn-primary;
     }
     .btn-create {
-        @apply btn-primary;
+        @apply mix-btn-primary;
     }
     .ui-btn {
-        @apply btn-base;
+        @apply mix-btn-base;
     }
     .ui-btn--primary {
-        @apply btn-primary;
+        @apply mix-btn-primary;
     }
     .ui-btn--secondary {
-        @apply btn-secondary;
+        @apply mix-btn-secondary;
     }
     .ui-btn--success {
-        @apply btn-primary;
+        @apply mix-btn-primary;
     }
     .ui-btn--danger {
-        @apply btn-danger;
+        @apply mix-btn-danger;
     }
     .ui-btn--muted {
-        @apply btn-secondary;
+        @apply mix-btn-secondary;
     }
     .ui-btn--link {
-        @apply btn-base bg-transparent px-2 text-primary shadow-none hover:bg-primary-soft;
+        @apply mix-btn-base;
+        @apply bg-transparent px-2 text-primary shadow-none hover:bg-primary-soft;
     }
     /* Raised white button (used on tinted surfaces, e.g. Choose File) */
     .ui-btn--raised {
-        @apply btn-base bg-white text-text-strong shadow-raised hover:shadow-raised-hover;
+        @apply mix-btn-base;
+        @apply bg-white text-text-strong shadow-raised hover:shadow-raised-hover;
     }
     /* Sizes are declared after every variant so they win over the variants'
        own btn-base height (e.g. Choose File = raised + sm = 34px). */
@@ -247,7 +327,7 @@ These are processed by PostCSS with the Tailwind plugin.
     }
     /* Toggle chip (Context Prompt, Apply Workflow, Identify Speakers) */
     .chip-toggle {
-        @apply inline-flex min-h-control-sm items-center gap-1.5 rounded-full border border-border-strong bg-transparent px-3 py-0 text-control font-medium text-text-strong transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply mix-chip-toggle;
     }
     .chip-toggle.is-active,
     .chip-toggle[aria-pressed="true"] {
@@ -255,7 +335,7 @@ These are processed by PostCSS with the Tailwind plugin.
     }
     /* Icon button: one size and shape everywhere (32px circle) */
     .icon-btn {
-        @apply inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-muted hover:text-text-strong focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-muted hover:text-text-strong focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .icon-btn--danger {
         @apply hover:bg-red-50 hover:text-danger;
@@ -273,7 +353,7 @@ These are processed by PostCSS with the Tailwind plugin.
 
     /* Audio file zone: light purple on purpose, to highlight it */
     .audio-drop-zone {
-        @apply flex cursor-pointer items-center gap-4 rounded-card bg-primary-tint p-4 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply flex cursor-pointer items-center gap-4 rounded-card bg-primary-tint p-4 transition focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .audio-drop-zone:hover,
     .audio-drop-zone.is-dragover {
@@ -331,13 +411,14 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply flex items-center gap-2;
     }
     .filter-toggle {
-        @apply inline-flex h-control flex-none items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-soft pl-3.5 pr-3 text-control font-semibold text-primary transition-colors hover:bg-primary-track focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-control flex-none items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-soft pl-3.5 pr-3 text-control font-semibold text-primary transition-colors hover:bg-primary-track focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .filter-toggle[aria-expanded="true"] {
         @apply bg-primary text-white hover:bg-primary-dark;
     }
     .filter-toggle__count {
-        @apply badge grid h-[18px] min-w-[18px] place-items-center bg-primary px-[5px] py-0 text-tag text-white;
+        @apply mix-badge;
+        @apply grid h-[18px] min-w-[18px] place-items-center bg-primary px-[5px] py-0 text-tag text-white;
     }
     .filter-toggle[aria-expanded="true"] .filter-toggle__count {
         @apply bg-white text-primary;
@@ -352,7 +433,8 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply relative inline-flex;
     }
     .filter-chip {
-        @apply chip-toggle min-h-[32px] gap-1.5 whitespace-nowrap bg-white py-0 pl-3 pr-2.5 text-badge;
+        @apply mix-chip-toggle;
+        @apply min-h-[32px] gap-1.5 whitespace-nowrap bg-white py-0 pl-3 pr-2.5 text-badge;
     }
     .filter-chip b {
         @apply font-medium text-text-muted;
@@ -362,16 +444,17 @@ These are processed by PostCSS with the Tailwind plugin.
     }
     /* Active chip: lilac fill, label opens the menu, x removes the filter */
     .filter-chip.is-active {
-        @apply badge-primary border-transparent p-0 hover:bg-primary-track;
+        @apply mix-badge-primary;
+        @apply border-transparent p-0 hover:bg-primary-track;
     }
     .filter-chip.is-active b {
         @apply text-primary opacity-70;
     }
     .filter-chip__body {
-        @apply inline-flex h-[32px] items-center gap-1.5 rounded-l-full pl-3 pr-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-[32px] items-center gap-1.5 rounded-l-full pl-3 pr-0.5 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .filter-chip__remove {
-        @apply inline-flex h-[32px] items-center rounded-r-full pl-0.5 pr-2.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-[32px] items-center rounded-r-full pl-0.5 pr-2.5 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .filter-chip.is-active .material-icons {
         @apply text-primary;
@@ -394,7 +477,7 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply flex max-h-72 min-w-[200px] flex-col overflow-y-auto p-1.5;
     }
     .filter-menu__item {
-        @apply flex items-center justify-between gap-3 rounded-field px-3 py-2 text-control text-text-strong hover:bg-surface-muted focus:bg-surface-muted focus:outline-none;
+        @apply flex items-center justify-between gap-3 rounded-field px-3 py-2 text-control text-text-strong hover:bg-surface-muted focus:bg-surface-muted focus:outline-hidden;
     }
     .filter-menu__item[aria-checked="true"] {
         @apply bg-primary-soft font-medium text-primary;
@@ -419,7 +502,7 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply flex flex-wrap gap-1.5 border-b border-border-default pb-3;
     }
     .date-preset {
-        @apply inline-flex h-8 items-center rounded-full bg-surface-muted px-3 text-xs font-medium text-text-strong hover:bg-primary-soft hover:text-primary focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-8 items-center rounded-full bg-surface-muted px-3 text-xs font-medium text-text-strong hover:bg-primary-soft hover:text-primary focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .date-preset[aria-current="true"] {
         @apply bg-primary text-white hover:bg-primary hover:text-white;
@@ -630,7 +713,7 @@ These are processed by PostCSS with the Tailwind plugin.
     }
     /* Section heading (20px) and group heading (17px) */
     .section-heading {
-        @apply text-section font-semibold tracking-heading text-text-strong;
+        @apply mix-section-heading;
     }
     .section-title {
         @apply text-group font-semibold tracking-snug text-text-strong;
@@ -652,19 +735,22 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply mt-1 text-xs text-danger;
     }
     .input-control {
-        @apply form-input min-h-control px-3;
+        @apply form-input;
+        @apply min-h-control px-3;
     }
     .input-select {
-        @apply form-select min-h-control pl-3 pr-9;
+        @apply form-select;
+        @apply min-h-control pl-3 pr-9;
     }
     .input-textarea {
-        @apply form-textarea px-3 py-2.5;
+        @apply form-textarea;
+        @apply px-3 py-2.5;
     }
     /* Declared after the form-* resets so the raised look wins */
     .input-control,
     .input-select,
     .input-textarea {
-        @apply block w-full rounded-field border border-transparent bg-white text-sm text-text-strong shadow-raised transition-[box-shadow,border-color] duration-150 placeholder:text-gray-400 focus:border-primary focus:shadow-focus focus:outline-none focus:ring-0 disabled:bg-surface-muted disabled:text-text-muted;
+        @apply block w-full rounded-field border border-transparent bg-white text-sm text-text-strong shadow-raised transition-[box-shadow,border-color] duration-150 placeholder:text-gray-400 focus:border-primary focus:shadow-focus focus:outline-hidden focus:ring-0 disabled:bg-surface-muted disabled:text-text-muted;
     }
     /* Purple chevron on every dropdown */
     .input-select,
@@ -674,13 +760,14 @@ These are processed by PostCSS with the Tailwind plugin.
     }
     /* Checkboxes: purple when checked */
     .checkbox-control {
-        @apply form-checkbox h-check w-check rounded-md border-border-strong bg-white text-primary focus:ring-primary/30 focus:ring-offset-0;
+        @apply form-checkbox;
+        @apply h-check w-check rounded-md border-border-strong bg-white text-primary focus:ring-primary/30 focus:ring-offset-0;
     }
 
     /* On/off switch for settings that take effect immediately.
        Use on <input type="checkbox" role="switch">. */
     .switch-control {
-        @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors duration-150 ease-swift focus:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50;
+        @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors duration-150 ease-swift focus:outline-hidden focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50;
     }
     .switch-control::before {
         content: '';
@@ -697,14 +784,14 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply flex flex-wrap items-center gap-3 justify-between;
     }
     .toolbar-title {
-        @apply section-heading;
+        @apply mix-section-heading;
     }
 
     .badge {
-        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+        @apply mix-badge;
     }
     .badge-primary {
-        @apply bg-primary-soft text-primary;
+        @apply mix-badge-primary;
     }
     .badge-success {
         @apply bg-green-50 text-success;
@@ -728,37 +815,41 @@ These are processed by PostCSS with the Tailwind plugin.
     /* Alerts and toasts: icon aligned with the first line of text, so
        one-line and multi-line messages read the same way. */
     .alert {
-        @apply rounded-card px-4 py-3 flex items-start gap-3 border;
+        @apply mix-alert;
     }
     .alert-icon {
-        @apply flex h-5 flex-shrink-0 items-center text-xl leading-none;
+        @apply flex h-5 shrink-0 items-center text-xl leading-none;
     }
     .alert-content {
         @apply min-w-0 flex-1 text-sm leading-5;
     }
     .alert-close {
-        @apply -my-1 -mr-1.5 inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply -my-1 -mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     /* Inline action inside a message (toasts, alerts, progress, status lines):
        part of the sentence, no margins of its own. */
     .inline-action {
-        @apply inline cursor-pointer rounded-sm p-0 font-semibold text-current underline underline-offset-2 hover:opacity-80 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline cursor-pointer rounded-sm p-0 font-semibold text-current underline underline-offset-2 hover:opacity-80 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     /* Toasts are raised alerts */
     .toast {
         @apply shadow-menu;
     }
     .alert-info {
-        @apply alert bg-primary-soft border-transparent text-primary-dark;
+        @apply mix-alert;
+        @apply bg-primary-soft border-transparent text-primary-dark;
     }
     .alert-success {
-        @apply alert bg-green-50 border-transparent text-success;
+        @apply mix-alert;
+        @apply bg-green-50 border-transparent text-success;
     }
     .alert-warning {
-        @apply alert bg-amber-50 border-transparent text-warning;
+        @apply mix-alert;
+        @apply bg-amber-50 border-transparent text-warning;
     }
     .alert-danger {
-        @apply alert bg-red-50 border-transparent text-danger;
+        @apply mix-alert;
+        @apply bg-red-50 border-transparent text-danger;
     }
 
     .modal-shell {
@@ -801,7 +892,7 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply flex text-modal font-semibold tracking-title text-text-strong;
     }
     .modal-close {
-        @apply inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface-muted text-text-muted transition-colors hover:bg-gray-200 hover:text-text-strong focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20;
+        @apply inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface-muted text-text-muted transition-colors hover:bg-gray-200 hover:text-text-strong focus:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/20;
     }
     .modal-body {
         @apply px-6 py-4 overflow-y-auto space-y-5 sm:px-modal;
@@ -838,7 +929,7 @@ These are processed by PostCSS with the Tailwind plugin.
     }
 
     .color-indicator {
-        @apply inline-block w-4 h-4 rounded-full border border-border-default flex-shrink-0;
+        @apply inline-block w-4 h-4 rounded-full border border-border-default shrink-0;
     }
 
     .stat-card {
@@ -857,26 +948,26 @@ These are processed by PostCSS with the Tailwind plugin.
         @apply mb-0;
     }
 }
-@layer components {
+@layer utilities {
     /* Page-level sections each open with a 32px title, so they get more air
        than the 32px between sections inside a page. */
     .page-section + .page-section {
         @apply mt-16;
     }
 }
-@layer components {
+@layer utilities {
     .table-card {
-        @apply bg-white border border-border-default rounded-lg shadow-sm;
+        @apply bg-white border border-border-default rounded-lg shadow-xs;
     }
 }
-@layer components {
+@layer utilities {
     .toast-container {
         @apply fixed inset-x-0 bottom-6 px-4 safe-area-bottom w-full z-[1200] flex flex-col items-center gap-2.5 pointer-events-none;
     }
 }
 
 /* Custom styles for rendered markdown in workflow results */
-@layer components {
+@layer utilities {
     .workflow-result-text ul {
       @apply list-disc pl-5 my-2;
     }
@@ -891,13 +982,32 @@ These are processed by PostCSS with the Tailwind plugin.
     }
 }
 
+/* Utilities. They share one layer with the components above, so the more
+   specific rule wins (`.table-shell td` beats `px-6`) and, between equals, the
+   utility does. In separate layers a utility would always win.
+   source(none): only scan the files listed under `content` in the config. */
+@layer utilities {
+    @tailwind utilities source(none);
+
+    /* Cancel Tailwind 4's own space-* and divide-y rules. Same zero specificity
+       as those, so this only works after them. */
+    :where([class*="space-y-"], .card-body, .modal-body) > :where(:not(:last-child)) {
+        margin-bottom: 0;
+    }
+    :where([class*="space-x-"]) > :where(:not(:last-child)) {
+        margin-right: 0;
+    }
+    :where([class*="divide-y"]) > :where(:not(:last-child)) {
+        border-bottom-width: 0;
+    }
+}
+
 /* Admin Responsive Table Styles (migrated from admin.css) */
 @layer utilities {
-    /* Utility to offset fixed bottom elements by device safe-area insets */
-    .safe-area-bottom {
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+    /* Here so it beats the border-gray-300 that profile.js puts on inputs */
+    .checkbox-control:checked {
+        border-color: transparent;
     }
-
     /* Apply these styles for screens smaller than Tailwind's 'sm' breakpoint (typically < 640px) */
     @media (pointer: fine) {
         .toast-container {
@@ -966,12 +1076,12 @@ These are processed by PostCSS with the Tailwind plugin.
     */
 }
 
-@layer components {
+@layer utilities {
     body.admin-panel .toast-container {
         @apply z-[1300];
     }
 }
-@layer components {
+@layer utilities {
     .title-updated {
         animation: titleFadeIn 0.5s ease-out;
     }
@@ -986,6 +1096,9 @@ These are processed by PostCSS with the Tailwind plugin.
         transform: translateY(0);
     }
 }
+/* Outside any layer on purpose, so `hidden` always wins when JS toggles it on
+   an element with its own display class. That includes breakpoint classes:
+   write `max-lg:hidden lg:flex`, not `hidden lg:flex`. */
 .hidden {
     display: none;
 }

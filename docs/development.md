@@ -6,10 +6,10 @@
 
 ## Local development
 
-Python 3.11, Node.js 22, MySQL 8, and FFmpeg match the container and CI environments.
+Python 3.14, Node.js 24, MySQL 8, and FFmpeg match the container and CI environments.
 
 ```bash
-python3.11 -m venv venv
+python3.14 -m venv venv
 source venv/bin/activate
 pip install -r requirements-dev.txt
 npm ci
@@ -23,7 +23,7 @@ Outside Docker Compose, set the MySQL variables in `.env` for your local databas
 
 For CSS development, run `npm run build:css:dev` in a second terminal.
 
-Python dependencies: add direct dependencies to `requirements.in`, then regenerate the pinned lock with `uv pip compile requirements.in --python-version 3.11 -o requirements.txt`. The image and CI install `requirements.txt`.
+Python dependencies: add direct dependencies to `requirements.in`, then regenerate the pinned lock with `uv pip compile requirements.in --python-version 3.14 -o requirements.txt`. The image and CI install `requirements.txt`.
 
 To run the containers with your local source instead of the code built into the image, add the development file: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`. It mounts `./app` and `./tests` into the app container, so code changes apply after a restart without a rebuild.
 

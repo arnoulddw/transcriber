@@ -39,7 +39,7 @@
     {% if user_details.usage_metrics and not user_details.usage_metrics.error %}
     <div class="table-card overflow-x-auto mt-4">
         <table class="table-shell data-table min-w-full">
-            <thead class="bg-surface-muted hidden sm:table-header-group">
+            <thead class="bg-surface-muted max-sm:hidden">
                 <tr>
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Metric
@@ -149,7 +149,7 @@
     {% if usage_stats and user_details.role %}
     <div class="table-card overflow-x-auto mt-4">
         <table class="table-shell data-table min-w-full">
-            <thead class="bg-surface-muted hidden sm:table-header-group">
+            <thead class="bg-surface-muted max-sm:hidden">
                 <tr>
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Metric
@@ -253,7 +253,7 @@
     {% if user_details.history %}
     <div class="table-card overflow-x-auto mt-4">
         <table class="table-shell data-table min-w-full"> {# Added data-table class for responsive stacking #}
-            <thead class="bg-surface-muted hidden sm:table-header-group">
+            <thead class="bg-surface-muted max-sm:hidden">
                 <tr>
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Job ID
@@ -346,7 +346,7 @@
     {% if user_details.workflow_history %}
     <div class="table-card overflow-x-auto mt-4">
         <table class="table-shell data-table min-w-full"> {# Added data-table class for responsive stacking #}
-            <thead class="bg-surface-muted hidden sm:table-header-group">
+            <thead class="bg-surface-muted max-sm:hidden">
                 <tr>
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider">Job ID

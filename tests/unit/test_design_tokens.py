@@ -59,9 +59,9 @@ def test_colour_palette_is_replaced_not_extended():
     theme = config[config.index("theme: {"):]
     # The palette sits directly under theme (replacing Tailwind's defaults) ...
     assert theme.index("colors: {") < theme.index("extend: {")
-    # ... and only the status ramps are pulled in from Tailwind's palette.
-    pulled_in = set(re.findall(r"tailwindColors\.(\w+)", config))
-    assert pulled_in == {"red", "green", "amber"}, pulled_in
+    # ... and nothing is pulled in from Tailwind's own palette, which changes
+    # between major versions.
+    assert "tailwindcss/colors" not in config
     assert "primary: {" in config and "DEFAULT: '#5A2BD6'" in config
 
 
@@ -73,6 +73,24 @@ def test_templates_and_js_use_only_design_palette_colours():
 def test_templates_and_js_use_tokens_not_one_off_design_values():
     violations = _violations(ONE_OFF_DESIGN_VALUE, _ui_sources())
     assert not violations, "One-off design values (add or use a token instead):\n" + "\n".join(violations)
+
+
+def test_hidden_is_not_combined_with_a_responsive_display():
+    # `.hidden` always wins in our CSS, so `hidden lg:flex` never shows.
+    pattern = re.compile(
+        r"(?<![\w:-])hidden (?:[^\s\"'`<>]+ )*(?:sm|md|lg|xl|2xl):"
+        r"(?:block|inline|inline-block|flex|inline-flex|grid|inline-grid|contents|flow-root|table[\w-]*)(?![\w-])"
+        r"|(?<![\w:-])(?:sm|md|lg|xl|2xl):"
+        r"(?:block|inline|inline-block|flex|inline-flex|grid|inline-grid|contents|flow-root|table[\w-]*)"
+        r"(?: [^\s\"'`<>]+)* hidden(?![\w-])"
+    )
+    violations = _violations(pattern, _ui_sources())
+    assert not violations, "Use `max-lg:hidden` instead of `hidden lg:flex`:\n" + "\n".join(violations)
+
+
+def test_mixins_are_not_used_in_markup():
+    violations = _violations(re.compile(r"(?<![\w-])mix-(?:btn|chip|badge|section|alert)[\w-]*"), _ui_sources())
+    assert not violations, "mix-* classes are for @apply only:\n" + "\n".join(violations)
 
 
 def test_component_css_uses_tokens_not_one_off_design_values():

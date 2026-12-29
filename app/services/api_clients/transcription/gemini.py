@@ -17,6 +17,7 @@ from app.logging_config import get_logger
 from app.config import Config
 
 from .base_transcription_client import BaseTranscriptionClient
+from app.services.api_clients.gemini_common import GEMINI_HTTP_OPTIONS, gemini_error_status
 from app.services.api_clients.exceptions import (
     TranscriptionApiError,
     TranscriptionProcessingError,
@@ -29,7 +30,6 @@ from app.services.api_clients.exceptions import (
 # on hosts without the optional dependency.
 try:
     from google import genai
-    from google.genai import errors as genai_errors
     GOOGLE_GENAI_AVAILABLE = True
 except ImportError as e:
     _import_error_message = str(e)
@@ -38,7 +38,6 @@ except ImportError as e:
         "Gemini transcription will not be available."
     )
     genai = None
-    genai_errors = None
     GOOGLE_GENAI_AVAILABLE = False
 
 
@@ -86,7 +85,9 @@ class GeminiTranscriptionClient(BaseTranscriptionClient):
             raise ValueError(
                 f"Google GenAI library not installed (Import Error: {_import_error_message})."
             )
-        self._genai_client = genai.Client(api_key=api_key)
+        self._genai_client = genai.Client(
+            api_key=api_key, http_options=GEMINI_HTTP_OPTIONS
+        )
         self.logger.debug("Google GenAI client initialized successfully.")
 
     def _prepare_api_params(
@@ -164,30 +165,33 @@ class GeminiTranscriptionClient(BaseTranscriptionClient):
                 generation_config=api_params,
             )
             return interaction
-        except genai_errors.APIError as exc:
+        except Exception as exc:
+            if isinstance(exc, TranscriptionApiError):
+                raise
+            status = gemini_error_status(exc)
+            if status is None:
+                self.logger.error(
+                    "Unexpected error during Gemini API call: %s", exc, exc_info=True
+                )
+                raise TranscriptionProcessingError(
+                    f"Unexpected error during Gemini API call: {exc}", provider=api_name
+                ) from exc
             exc_message = str(getattr(exc, "message", "") or exc)
-            if getattr(exc, "code", None) in (401, 403):
-                self.logger.error("Authentication error (%s): %s", exc.code, exc_message)
+            if status in (401, 403):
+                self.logger.error("Authentication error (%s): %s", status, exc_message)
                 raise TranscriptionAuthenticationError(
                     f"{api_name}: {exc_message}", provider=api_name
                 ) from exc
-            if getattr(exc, "code", None) == 429:
+            if status == 429:
                 self.logger.warning("Rate limit error: %s", exc_message)
                 raise TranscriptionRateLimitError(
                     f"{api_name}: {exc_message}", provider=api_name
                 ) from exc
-            self.logger.error("Gemini API Error (%s): %s", exc.code, exc_message)
+            self.logger.error("Gemini API Error (%s): %s", status, exc_message)
             raise TranscriptionProcessingError(
-                f"Gemini API Error: {exc.code} {exc_message}", provider=api_name
-            ) from exc
-        except Exception as exc:
-            if isinstance(exc, TranscriptionApiError):
-                raise
-            self.logger.error(
-                "Unexpected error during Gemini API call: %s", exc, exc_info=True
-            )
-            raise TranscriptionProcessingError(
-                f"Unexpected error during Gemini API call: {exc}", provider=api_name
+                f"Gemini API Error: {status} {exc_message}",
+                status_code=status,
+                provider=api_name,
             ) from exc
         finally:
             if upload is not None:

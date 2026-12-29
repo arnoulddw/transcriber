@@ -97,7 +97,7 @@
                 // Base border is always visible: a border-transparent base loses
                 // the cascade against .border-*color* rules in the compiled CSS
                 // (they come earlier), which made the white swatch invisible.
-                option.className = 'w-6 h-6 rounded-full cursor-pointer border-2 border-border-default transition-all duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-primary';
+                option.className = 'w-6 h-6 rounded-full cursor-pointer border-2 border-border-default transition-all duration-200 ease-in-out focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-primary';
                 option.dataset.color = color;
                 option.style.backgroundColor = color;
                 option.setAttribute('title', templateColorNameMap[color] || color);

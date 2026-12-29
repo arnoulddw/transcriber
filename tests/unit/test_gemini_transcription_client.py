@@ -38,7 +38,7 @@ def _make_client(config=None):
 
 
 class _FakeGenai:
-    """Context manager faking the module-level genai + genai_errors symbols."""
+    """Context manager faking the module-level genai symbol."""
 
     def __init__(self, config=None):
         self._stack = ExitStack()
@@ -46,9 +46,6 @@ class _FakeGenai:
 
     def __enter__(self):
         self.mock_genai = self._stack.enter_context(patch(f"{MODULE}.genai"))
-        fake_errors = MagicMock()
-        fake_errors.APIError = _FakeAPIError
-        self._stack.enter_context(patch(f"{MODULE}.genai_errors", fake_errors))
         self.client = GeminiTranscriptionClient("gemini-key", self.config)
         upload = MagicMock()
         upload.name = "files/abc123"

@@ -172,7 +172,7 @@ function _updateWorkflowPanel(transcriptionId, operationData) {
               <div class="panel-title">
                 <i class="material-icons text-lg">auto_awesome</i>${window.i18n.workflowResult || 'Workflow result'}
               </div>
-              <div class="workflow-actions flex-shrink-0 flex gap-0.5">
+              <div class="workflow-actions shrink-0 flex gap-0.5">
                 <button class="edit-workflow-btn icon-btn" title="Edit result"><i class="material-icons text-base">edit</i></button>
                 <button class="copy-workflow-btn icon-btn" title="Copy result"><i class="material-icons text-base">content_copy</i></button>
                 ${downloadButtonHtml}
@@ -235,7 +235,7 @@ function _updateWorkflowPanel(transcriptionId, operationData) {
               <div class="panel-title">
                 <i class="material-icons text-lg">error_outline</i>${window.i18n.workflowError || 'Workflow Error'}
               </div>
-              <div class="workflow-actions flex-shrink-0 flex gap-0.5">
+              <div class="workflow-actions shrink-0 flex gap-0.5">
                 <button class="delete-workflow-btn icon-btn icon-btn--danger" title="Delete result"><i class="material-icons text-base">delete</i></button>
               </div>
           </div>

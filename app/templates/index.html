@@ -374,7 +374,7 @@
                             <div class="history-item-content flex flex-col"> {# Removed lg:flex-row and lg:gap-5 #}
                                 <div class="transcript-panel w-full relative p-4">
                                     <div class="flex justify-between items-start gap-4">
-                                        <div class="flex-grow min-w-0">
+                                        <div class="grow min-w-0">
                                             <div class="title-wrapper">
                                                 <b id="title-{{ transcription.id }}" class="text-text-strong font-medium min-w-0 break-words leading-tight">
                                                     {{ transcription.generated_title if show_generated_title_icon else transcription.filename | e }}<i class="material-icons tiny text-primary align-middle ml-1 {{ 'hidden' if not show_generated_title_icon }}" id="title-icon-{{ transcription.id }}">auto_awesome</i><i class="material-icons tiny text-red-600 align-middle ml-1 {{ 'hidden' if not show_transcription_warning_icon }}" id="title-warning-icon-{{ transcription.id }}" title="{{ transcription.transcription_warning_message or _('Transcript may be incomplete') }}" aria-label="{{ transcription.transcription_warning_message or _('Transcript may be incomplete') }}">error_outline</i>
@@ -393,7 +393,7 @@
                                                 {% if transcription.status == 'error' %}<span class="text-red-600"> {{ _('(Failed)') }}</span>{% endif %}
                                             </p>
                                         </div>
-                                        <div class="secondary-content history-item-actions flex-shrink-0 flex gap-0.5">
+                                        <div class="secondary-content history-item-actions shrink-0 flex gap-0.5">
                                             <button type="button" class="copy-btn icon-btn" title="{{ _('Copy Transcript') }}">
                                                 <i class="material-icons text-base">content_copy</i>
                                             </button>
@@ -430,7 +430,7 @@
                                             </div>
                                         {% elif llm_status == 'finished' and has_meaningful_result %}
                                             <div class="flex justify-between items-start gap-4">
-                                                <div class="flex-grow min-w-0">
+                                                <div class="grow min-w-0">
                                                     <div class="panel-title">
                                                         <i class="material-icons text-lg">auto_awesome</i>{{ _('Workflow Result') }}
                                                     </div>
@@ -445,7 +445,7 @@
                                                         {% endif %}
                                                     </div>
                                                 </div>
-                                                <div class="workflow-actions flex-shrink-0 flex gap-0.5">
+                                                <div class="workflow-actions shrink-0 flex gap-0.5">
                                                     <button class="edit-workflow-btn icon-btn" title="Edit Result"><i class="material-icons text-base">edit</i></button>
                                                     <button class="copy-workflow-btn icon-btn" title="Copy Result"><i class="material-icons text-base">content_copy</i></button>
                                                     {% if user_permissions.allow_download_transcript %}
@@ -459,7 +459,7 @@
                                             </div>
                                         {% elif llm_status == 'error' and has_meaningful_error %}
                                             <div class="flex justify-between items-start gap-4">
-                                                <div class="flex-grow min-w-0">
+                                                <div class="grow min-w-0">
                                                     <div class="panel-title">
                                                         <i class="material-icons text-lg">error_outline</i>{{ _('Workflow Error') }}
                                                     </div>
@@ -474,7 +474,7 @@
                                                         {% endif %}
                                                     </div>
                                                 </div>
-                                                <div class="workflow-actions flex-shrink-0 flex gap-0.5">
+                                                <div class="workflow-actions shrink-0 flex gap-0.5">
                                                     <button class="delete-workflow-btn icon-btn icon-btn--danger" title="Delete Result"><i class="material-icons text-base">delete</i></button>
                                                 </div>
                                             </div>
