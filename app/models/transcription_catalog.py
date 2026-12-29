@@ -304,8 +304,7 @@ def get_active_models() -> List[Dict[str, Any]]:
     distinguishes normal (``transcription``) from ``live`` models; a model
     serving both purposes is returned here and by ``get_live_models``.
     """
-    if not _table_has_rows(MODELS_TABLE):
-        seed_from_config()
+    _table_has_rows(MODELS_TABLE)  # Recreates the tables if they are missing.
 
     cursor = get_cursor()
     sql = f"""
@@ -349,8 +348,7 @@ def get_all_active_models(
     this keeps both ``transcription`` and ``live`` rows so the admin Models
     page can render every registered model for renaming.
     """
-    if not _table_has_rows(MODELS_TABLE):
-        seed_from_config()
+    _table_has_rows(MODELS_TABLE)  # Recreates the tables if they are missing.
 
     cursor = get_cursor()
     sql = f"""
@@ -1439,19 +1437,33 @@ def _seed_languages_from_config() -> None:
         logger.warning("[Catalog] No languages available to seed.")
         return
 
-    for index, code in enumerate(ordered_codes):
-        display_name = _coerce_string(names_map.get(code, code))
-        sort_order = (index + 1) * 10
-        _upsert_language(
-            code=code,
-            display_name=display_name,
-            sort_order=sort_order,
-            is_active=True,
-            is_default=(code == default_code),
-        )
-
-    if default_code:
-        _set_default_language(default_code)
+    # Several processes can seed at once (workers starting, or first requests on
+    # an empty table) and their row locks can deadlock, so only one writes at a
+    # time. The single commit means readers never see a partial list, and ends
+    # the caller's snapshot so it sees the rows another process just wrote.
+    cursor = get_cursor()
+    connection = get_db()
+    cursor.execute("SELECT GET_LOCK(SHA1(CONCAT(DATABASE(), %s)), 10) AS locked", (LANGUAGES_TABLE,))
+    if not cursor.fetchone()["locked"]:
+        raise RuntimeError("Timed out waiting for another process to seed the languages.")
+    try:
+        for index, code in enumerate(ordered_codes):
+            _upsert_language(
+                code=code,
+                display_name=_coerce_string(names_map.get(code, code)),
+                sort_order=(index + 1) * 10,
+                is_active=True,
+                is_default=(code == default_code),
+            )
+        if default_code:
+            _set_default_language(default_code)
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.execute("SELECT RELEASE_LOCK(SHA1(CONCAT(DATABASE(), %s)))", (LANGUAGES_TABLE,))
+        cursor.fetchall()
 
 
 _ALLOWED_CATALOG_TABLES = {MODELS_TABLE, PROVIDERS_TABLE, LANGUAGES_TABLE}
@@ -1504,7 +1516,6 @@ def _upsert_language(
             int(bool(is_default)),
         ),
     )
-    get_db().commit()
 
 
 def _set_default_language(default_code: str) -> None:
@@ -1513,7 +1524,8 @@ def _set_default_language(default_code: str) -> None:
         f"UPDATE {LANGUAGES_TABLE} SET is_default = CASE WHEN code = %s THEN TRUE ELSE FALSE END",
         (default_code,),
     )
-    get_db().commit()
+
+
 def _coerce_string(value: Optional[str]) -> Optional[str]:
     """
     Ensures SQL parameters receive plain Python strings (not LazyString instances).
